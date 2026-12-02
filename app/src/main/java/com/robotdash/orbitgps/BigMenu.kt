@@ -29,11 +29,14 @@ object BigMenu {
         val selected: Boolean = false,
         /** Red tile (stop, remove). */
         val danger: Boolean = false,
+        /** Bright green tile: the main thing to do here (Go). */
+        val primary: Boolean = false,
     )
 
     private const val PANEL = 0xFF0C1430.toInt()
     private const val TILE = 0xFF1B2A4A.toInt()
     private const val TILE_DANGER = 0xFF7A1F27.toInt()
+    private const val TILE_PRIMARY = 0xFF15803D.toInt()
     private const val ACCENT = 0xFF2FD0FF.toInt()
     private const val SUBTEXT = 0xFFB8C4D6.toInt()
 
@@ -76,7 +79,7 @@ object BigMenu {
         fun tile(c: Choice, outline: Boolean, onTap: () -> Unit) = TextView(a).apply {
             text = tileText(c)
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (c.primary) 24f else 21f)
             setLineSpacing(dp(3).toFloat(), 1f)
             gravity = Gravity.CENTER_VERTICAL or (if (outline) Gravity.CENTER_HORIZONTAL else Gravity.START)
             minHeight = dp(76)
@@ -84,7 +87,7 @@ object BigMenu {
             val shape = GradientDrawable().apply {
                 cornerRadius = dp(18).toFloat()
                 if (outline) { setColor(Color.TRANSPARENT); setStroke(dp(2), SUBTEXT) }
-                else setColor(if (c.danger) TILE_DANGER else TILE)
+                else setColor(if (c.danger) TILE_DANGER else if (c.primary) TILE_PRIMARY else TILE)
                 if (c.selected) setStroke(dp(3), ACCENT)
             }
             background = RippleDrawable(ColorStateList.valueOf(0x552FD0FF), shape, null)

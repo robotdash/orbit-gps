@@ -137,22 +137,32 @@ object NavCore {
     private var demoPending = false
 
     /** Plan a route to [dest] and show it for confirmation. [from] overrides the GPS position (demo). */
-    fun preview(dest: Pt, name: String, detail: String = "", from: Location? = null) {
+    fun preview(dest: Pt, name: String, detail: String = "", from: Location? = null) = previewTrip(emptyList(), dest, name, detail, from)
+
+    /** Stops to visit on the way, when the previewed route has some (a trip from the planner). */
+    var previewStops: List<Stop> = emptyList(); private set
+
+    /** Plan a route from here through [via] (in order) to [dest] and show it for confirmation. */
+    fun previewTrip(via: List<Stop>, dest: Pt, name: String, detail: String = "", from: Location? = null, goWhenReady: Boolean = false) {
         if (mode == Mode.NAVIGATING) stop()
+        this.goWhenReady = goWhenReady
         destination = dest; destinationName = name; destinationDetail = detail
+        previewStops = via
         previewRoute = null; previewError = null
         mode = Mode.PREVIEW
         changed()
         val f = from ?: lastFix
-        if (f == null) { previewError = app.getString(R.string.need_fix); changed(); return }
+        if (f == null) { waitingForFix = true; previewError = app.getString(R.string.need_fix); changed(); return }
+        waitingForFix = false
         if (routeForTest == null && !routes.available) { previewError = app.getString(R.string.routing_missing); changed(); return }
         val start = Pt(f.latitude, f.longitude)
         val heading = if (f.speed > 2f) f.bearing.toDouble() else null
-        plan(start, heading, dest) { result ->
+        plan(start, heading, via.map { it.pt }, dest) { result ->
             main.post {
-                if (mode != Mode.PREVIEW || destination != dest) return@post
+                if (mode != Mode.PREVIEW || destination != dest || previewStops != via) return@post
                 result.onSuccess { previewRoute = it }.onFailure { previewError = it.message }
                 changed()
+                if (this.goWhenReady && previewRoute != null) { this.goWhenReady = false; (goHook ?: { start(false) })() }
             }
         }
     }
@@ -161,7 +171,7 @@ object NavCore {
         demoPending = false
         if (mode != Mode.PREVIEW) return
         mode = Mode.IDLE
-        previewRoute = null; previewError = null; destination = null
+        previewRoute = null; previewError = null; destination = null; previewStops = emptyList(); goWhenReady = false
         changed()
     }
 
@@ -170,7 +180,8 @@ object NavCore {
         demoPending = false
         val route = previewRoute ?: return
         val dest = destination ?: return
-        stops = emptyList(); droppedOnThisRoute = 0
+        stops = previewStops; previewStops = emptyList(); droppedOnThisRoute = 0
+        closestFor = null
         saved.addRecent(SavedPlaces.Saved(destinationName, destinationDetail, dest))
         arrivalScheduled = false
         lastNotif = ""
@@ -215,6 +226,10 @@ object NavCore {
     @androidx.annotation.VisibleForTesting
     fun gpsChipFixForTest(loc: Location) = fromGpsChip(loc)
 
+    /** Test hook: as if the phone had not found where it is yet. */
+    @androidx.annotation.VisibleForTesting
+    fun forgetFixForTest() { lastFix = null; lastShown = null }
+
     /** Test hook: feed a GPS fix as if it came from the GPS chip. */
     @androidx.annotation.VisibleForTesting
     fun fixForTest(loc: Location) = handleFix(loc)
@@ -241,7 +256,7 @@ object NavCore {
         simulating = false
         navigator = null
         progress = null
-        previewRoute = null; destination = null
+        previewRoute = null; destination = null; previewStops = emptyList()
         mode = Mode.IDLE
         releaseGps("nav")
         changed()
@@ -447,8 +462,19 @@ object NavCore {
         return Geo.normalize(b - (lastHeading ?: 0.0))
     }
 
+    /** A preview was asked for before the phone knew where it was: plan it on the first fix. */
+    private var waitingForFix = false
+    /** Start guidance as soon as the previewed route is ready (a trip's Go button). */
+    private var goWhenReady = false
+    /** How the phone screen starts guidance (adds its volume/notification checks); null = start directly. */
+    var goHook: (() -> Unit)? = null
+
     private fun handleFix(loc: Location) {
         lastFix = loc
+        if (waitingForFix && mode == Mode.PREVIEW) {
+            val d = destination
+            if (d != null) main.post { if (waitingForFix && mode == Mode.PREVIEW && destination == d) previewTrip(previewStops, d, destinationName, destinationDetail, goWhenReady = goWhenReady) }
+        }
         if (loc.hasBearing() && loc.speed > 1.5f) lastHeading = loc.bearing.toDouble()
         var shown = loc
         checkPassedStop(loc)

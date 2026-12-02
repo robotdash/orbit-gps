@@ -306,4 +306,33 @@
     <string name="dl_more_us">More in the United States</string>
     <string name="dl_more_detail_ca">%1$d more provinces and territories</string>
     <string name="dl_more_detail_us">%1$d more states</string>
+    <!-- Trips sent from the planner at orbitgps.ca/plan/ -->
+    <string name="trip_to">Trip to %1$s</string>
+    <string name="trip_skip_start">Skip %1$s</string>
+    <string name="trip_skip_detail">Start the trip from where you are now</string>
+    <string name="trip_via">Via %1$s</string>
+    <string name="trip_bad_link">That trip link didn\'t work. Send it again from orbitgps.ca/plan.</string>
+    <string name="trip_replace_q">Open this trip?</string>
+    <string name="trip_replace">Stop this drive and open the trip</string>
+    <string name="trip_go">Go</string>
+    <string name="trip_go_detail">Start driving the trip now</string>
+    <string name="trip_go_via_start">Drive to %1$s first (%2$s away), then the rest</string>
+    <string name="trip_go_via_start_nofix">Drive to %1$s first, then the rest</string>
+    <string name="trip_preview">See the route first</string>
+    <string name="trip_preview_detail">Shows the whole trip on the map, with Go and Demo</string>
+    <string name="trip_save">Save trip for later</string>
+    <string name="trip_save_detail">Find it any time under ☰ → Saved trips</string>
+    <string name="trip_saved">Trip saved. Find it under ☰ → Saved trips.</string>
+    <string name="trip_delete">Delete this saved trip</string>
+    <string name="trip_deleted">Trip deleted</string>
+    <string name="trip_not_now">Close</string>
+    <string name="trip_planning">Planning the route…</string>
+    <string name="trips_title">Saved trips</string>
+    <string name="trips_none">No saved trips yet.\n\nPlan one on your computer at orbitgps.ca/plan, press Send to phone, scan the code and tap Save trip for later.</string>
+    <string name="trip_start_away">starts %1$s away</string>
+    <plurals name="trip_places">
+        <item quantity="one">%d place</item>
+        <item quantity="other">%d places</item>
+    </plurals>
+    <string name="menu_trips">🗺   Saved trips (from orbitgps.ca/plan)</string>
 </resources>

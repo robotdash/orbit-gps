@@ -143,23 +143,37 @@ object NavCore {
     private var demoPending = false
 
     /** Plan a route to [dest] and show it for confirmation. [from] overrides the GPS position (demo). */
-    fun preview(dest: Pt, name: String, detail: String = "", from: Location? = null) {
+    fun preview(dest: Pt, name: String, detail: String = "", from: Location? = null) = previewTrip(emptyList(), dest, name, detail, from)
+
+    /** Stops to visit on the way, when the previewed route has some (a trip from the planner). */
+    var previewStops: List<Stop> = emptyList(); private set
+    private var previewThroughs: List<Through> = emptyList()
+
+    /** Plan a route from here through [via] (in order) to [dest] and show it for confirmation. */
+    fun previewTrip(via: List<Stop>, dest: Pt, name: String, detail: String = "", from: Location? = null, goWhenReady: Boolean = false,
+                    through: List<Through> = emptyList()) {
         if (mode == Mode.NAVIGATING) stop()
+        this.goWhenReady = goWhenReady
+        previewThroughs = through
         destination = dest; destinationName = name; destinationDetail = detail
+        previewStops = via
         previewRoute = null; previewError = null
         mode = Mode.PREVIEW
         changed()
         val f = from ?: lastFix
         val fake = demoFrom.takeIf { from == null }
-        if (f == null && fake == null) { previewError = app.getString(R.string.need_fix); changed(); return }
+        if (f == null && fake == null) { waitingForFix = true; previewError = app.getString(R.string.need_fix); changed(); return }
+        waitingForFix = false
         if (routeForTest == null && !routes.available) { previewError = app.getString(R.string.routing_missing); changed(); return }
         val start = fake ?: Pt(f!!.latitude, f.longitude)
         val heading = if (fake == null && f!!.speed > 2f) f.bearing.toDouble() else null
-        plan(start, heading, dest) { result ->
+        val (pts, thr) = waypoints(via, through)
+        plan(start, heading, pts, thr, dest) { result ->
             main.post {
-                if (mode != Mode.PREVIEW || destination != dest) return@post
+                if (mode != Mode.PREVIEW || destination != dest || previewStops != via) return@post
                 result.onSuccess { previewRoute = it }.onFailure { previewError = it.message }
                 changed()
+                if (this.goWhenReady && previewRoute != null) { this.goWhenReady = false; (goHook ?: { start(false) })() }
             }
         }
     }
@@ -168,7 +182,7 @@ object NavCore {
         demoPending = false
         if (mode != Mode.PREVIEW) return
         mode = Mode.IDLE
-        previewRoute = null; previewError = null; destination = null
+        previewRoute = null; previewError = null; destination = null; previewStops = emptyList(); goWhenReady = false
         changed()
     }
 
@@ -178,7 +192,9 @@ object NavCore {
         val route = previewRoute ?: return
         val dest = destination ?: return
         val simulate = simulate || demoFrom != null   // a route from a picked start can only be a demo
-        stops = emptyList(); droppedOnThisRoute = 0
+        stops = previewStops; previewStops = emptyList(); droppedOnThisRoute = 0
+        throughs = previewThroughs; previewThroughs = emptyList()
+        closestFor = null
         saved.addRecent(SavedPlaces.Saved(destinationName, destinationDetail, dest))
         arrivalScheduled = false
         lastNotif = ""
@@ -211,8 +227,11 @@ object NavCore {
 
     private fun plan(from: Pt, heading: Double?, to: Pt, done: (Result<Route>) -> Unit) = plan(from, heading, emptyList(), to, done)
 
-    private fun plan(from: Pt, heading: Double?, via: List<Pt>, to: Pt, done: (Result<Route>) -> Unit) {
-        val fake = routeForTest ?: return routes.route(from, heading, via, to, done)
+    private fun plan(from: Pt, heading: Double?, via: List<Pt>, to: Pt, done: (Result<Route>) -> Unit) = plan(from, heading, via, emptySet(), to, done)
+
+    private fun plan(from: Pt, heading: Double?, via: List<Pt>, through: Set<Int>, to: Pt, done: (Result<Route>) -> Unit) {
+        lastThroughAsked = through
+        val fake = routeForTest ?: return routes.route(from, heading, via, through, to, done)
         done(runCatching { fake(from, via, to) })
     }
 
@@ -222,6 +241,10 @@ object NavCore {
     /** Test hook: a fix arriving from the real GPS chip, with the demo-drive filter applied. */
     @androidx.annotation.VisibleForTesting
     fun gpsChipFixForTest(loc: Location) = fromGpsChip(loc)
+
+    /** Test hook: as if the phone had not found where it is yet. */
+    @androidx.annotation.VisibleForTesting
+    fun forgetFixForTest() { lastFix = null; lastShown = null }
 
     /** Test hook: feed a GPS fix as if it came from the GPS chip. */
     @androidx.annotation.VisibleForTesting
@@ -243,14 +266,14 @@ object NavCore {
     fun stop() {
         demoPending = false
         if (simulating) demoFrom = null
-        stops = emptyList(); droppedOnThisRoute = 0; stopError = null
+        stops = emptyList(); droppedOnThisRoute = 0; stopError = null; throughs = emptyList()
         passedStop = null; main.removeCallbacks(clearPassed)
         main.removeCallbacks(simTick)
         NavigationService.stop(app)
         simulating = false
         navigator = null
         progress = null
-        previewRoute = null; destination = null
+        previewRoute = null; destination = null; previewStops = emptyList()
         mode = Mode.IDLE
         releaseGps("nav")
         changed()
@@ -259,6 +282,48 @@ object NavCore {
     // ---------------------------------------------------------------- stops along the way
 
     data class Stop(val pt: Pt, val name: String)
+
+    /**
+     * A point the route passes without stopping (made by dragging the route in the trip planner).
+     * [before] is the stop it leads to, or null for the destination.
+     */
+    data class Through(val pt: Pt, val before: Stop?)
+
+    /** Through points still ahead on this trip. */
+    var throughs: List<Through> = emptyList(); private set
+
+    /** For tests: which of the last planned points were through points. */
+    @androidx.annotation.VisibleForTesting
+    var lastThroughAsked: Set<Int> = emptySet(); private set
+
+    /** Stops and the through points before each, in driving order, and which of them are through points. */
+    private fun waypoints(stops: List<Stop>, thr: List<Through> = throughs): Pair<List<Pt>, Set<Int>> {
+        val pts = ArrayList<Pt>(); val idx = HashSet<Int>()
+        fun add(before: Stop?) = thr.filter { it.before == before }.forEach { idx += pts.size; pts += it.pt }
+        stops.forEach { s -> add(s); pts += s.pt }
+        add(null)
+        return pts to idx
+    }
+
+    /** Forget through points we've come within 100 m of, or that belong to a stop that's gone. */
+    private fun dropPassedThroughs(here: Pt) {
+        if (throughs.isEmpty()) return
+        var t = throughs.filter { it.before == null || it.before in stops }
+        val first = t.firstOrNull()
+        if (first != null && Geo.distance(here, first.pt) < 100) t = t.drop(1)
+        if (t != throughs) throughs = t
+    }
+
+    /** Through points the car has already gone beyond on the current route (left out when rerouting). */
+    private fun throughsBehind(): List<Through> {
+        val route = navigator?.route ?: return emptyList()
+        val along = navigator?.lastProgress?.along ?: return emptyList()
+        return throughs.filter { th ->
+            var best = 0; var bd = Double.MAX_VALUE
+            route.points.forEachIndexed { i, p -> val d = Geo.distance(p, th.pt); if (d < bd) { bd = d; best = i } }
+            route.cumulative[best] < along - 30
+        }
+    }
 
     /** Stops still ahead on this trip, in order. */
     var stops: List<Stop> = emptyList(); private set
@@ -279,7 +344,8 @@ object NavCore {
         val dest = destination ?: return done(false)
         val f = lastShown ?: lastFix ?: return done(false)
         val newStops = stops + Stop(pt, name)
-        plan(Pt(f.latitude, f.longitude), f.bearing.toDouble().takeIf { f.speed > 2f }, newStops.map { it.pt }, dest) { result ->
+        val (aPts, aThr) = waypoints(newStops)
+        plan(Pt(f.latitude, f.longitude), f.bearing.toDouble().takeIf { f.speed > 2f }, aPts, aThr, dest) { result ->
             main.post {
                 val nav = navigator ?: return@post done(false)
                 result.onSuccess { r ->
@@ -332,8 +398,10 @@ object NavCore {
                 return
             }
         }
+        throughsBehind().takeIf { it.isNotEmpty() }?.let { gone -> throughs = throughs - gone.toSet() }
         val asked = stops
-        plan(p, h, asked.map { it.pt }, dest) { result ->
+        val (rPts, rThr) = waypoints(asked)
+        plan(p, h, rPts, rThr, dest) { result ->
             main.post {
                 val nav = navigator ?: return@post
                 // Stops changed while this was being worked out (skipped, removed): a newer route is coming.
@@ -431,7 +499,9 @@ object NavCore {
         val f = lastShown ?: lastFix ?: return
         val asked = stops
         changed()
-        plan(Pt(f.latitude, f.longitude), f.bearing.toDouble().takeIf { f.speed > 2f }, asked.map { it.pt }, dest) { result ->
+        throughs = throughs.filter { it.before == null || it.before in asked }
+        val (hPts, hThr) = waypoints(asked)
+        plan(Pt(f.latitude, f.longitude), f.bearing.toDouble().takeIf { f.speed > 2f }, hPts, hThr, dest) { result ->
             main.post {
                 val nav = navigator ?: return@post
                 if (stops != asked) return@post
@@ -456,11 +526,23 @@ object NavCore {
         return Geo.normalize(b - (lastHeading ?: 0.0))
     }
 
+    /** A preview was asked for before the phone knew where it was: plan it on the first fix. */
+    private var waitingForFix = false
+    /** Start guidance as soon as the previewed route is ready (a trip's Go button). */
+    private var goWhenReady = false
+    /** How the phone screen starts guidance (adds its volume/notification checks); null = start directly. */
+    var goHook: (() -> Unit)? = null
+
     private fun handleFix(loc: Location) {
         lastFix = loc
+        if (waitingForFix && mode == Mode.PREVIEW) {
+            val d = destination
+            if (d != null) main.post { if (waitingForFix && mode == Mode.PREVIEW && destination == d) previewTrip(previewStops, d, destinationName, destinationDetail, goWhenReady = goWhenReady, through = previewThroughs) }
+        }
         if (loc.hasBearing() && loc.speed > 1.5f) lastHeading = loc.bearing.toDouble()
         var shown = loc
         checkPassedStop(loc)
+        if (mode == Mode.NAVIGATING) dropPassedThroughs(Pt(loc.latitude, loc.longitude))
         navigator?.let { nav ->
             val prog = nav.update(Pt(loc.latitude, loc.longitude), loc.bearing.toDouble(), loc.speed.toDouble(), loc.accuracy.toDouble())
             progress = prog

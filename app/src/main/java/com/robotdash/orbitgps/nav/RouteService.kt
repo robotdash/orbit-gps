@@ -112,17 +112,22 @@ class RouteService(private val ctx: Context) {
      */
     fun route(from: Pt, heading: Double?, to: Pt, done: (Result<Route>) -> Unit) = route(from, heading, emptyList(), to, done)
 
-    /** Route through [via] stops, in order, then on to [to]. */
-    fun route(from: Pt, heading: Double?, via: List<Pt>, to: Pt, done: (Result<Route>) -> Unit) {
+    /**
+     * Route through [via] points, in order, then on to [to]. Indexes in [through] are points the
+     * route only passes (shaping points from the trip planner), not stops.
+     */
+    fun route(from: Pt, heading: Double?, via: List<Pt>, to: Pt, done: (Result<Route>) -> Unit) = route(from, heading, via, emptySet(), to, done)
+
+    fun route(from: Pt, heading: Double?, via: List<Pt>, through: Set<Int>, to: Pt, done: (Result<Route>) -> Unit) {
         worker.execute {
-            var result = runCatching { request(from, heading, via, to) }
+            var result = runCatching { request(from, heading, via, through, to) }
             // The heading only helps pick the right side of a road. If it made the router
             // start somewhere else (stale heading in a parking lot, or no road nearby going
             // that way), plan again from the nearest road and keep whichever starts closer.
             if (heading != null) {
                 val gap = result.getOrNull()?.let { startGap(it, from) }
                 if (gap == null || gap > NEAR_START_M) {
-                    val plain = runCatching { request(from, null, via, to) }
+                    val plain = runCatching { request(from, null, via, through, to) }
                     val plainGap = plain.getOrNull()?.let { startGap(it, from) }
                     if (plainGap != null && (gap == null || plainGap < gap)) result = plain
                 }
@@ -133,7 +138,7 @@ class RouteService(private val ctx: Context) {
 
     private fun startGap(r: Route, from: Pt) = Geo.distance(r.points.first(), from)
 
-    private fun request(from: Pt, heading: Double?, via: List<Pt>, to: Pt): Route {
+    private fun request(from: Pt, heading: Double?, via: List<Pt>, through: Set<Int>, to: Pt): Route {
         lastPoint = from
         val points = listOf(from) + via + to
         val region = pick(points) ?: error("Routing data isn't loaded.")
@@ -144,7 +149,7 @@ class RouteService(private val ctx: Context) {
         val req = JSONObject()
             .put("locations", JSONArray().apply {
                 put(start)
-                via.forEach { put(JSONObject().put("lat", it.lat).put("lon", it.lon).put("type", "break")) }
+                via.forEachIndexed { i, it -> put(JSONObject().put("lat", it.lat).put("lon", it.lon).put("type", if (i in through) "through" else "break")) }
                 put(JSONObject().put("lat", to.lat).put("lon", to.lon))
             })
             .put("costing", "auto")

@@ -54,6 +54,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="geo" />
             </intent-filter>
+            <!-- Trips from the planner at orbitgps.ca/plan/ ("Open in Orbit GPS": orbitgps://trip?d=…) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="orbitgps" android:host="trip" />
+            </intent-filter>
         </activity>
         <meta-data
             android:name="com.google.android.gms.car.application"

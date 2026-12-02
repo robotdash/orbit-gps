@@ -175,6 +175,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         keepClearOfSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         bindViews()
+        core.goHook = goHook
 
         mapView = findViewById(R.id.mapView)
         mapView.addOnDidFinishRenderingFrameListener { _, _, _ -> pacer.rendered() }
@@ -251,12 +252,118 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
     /** "Navigate to …" from the Assistant, or a map link from another app (geo:…). */
     private fun handleGeo(i: Intent?) {
         val uri = i?.data?.toString() ?: return
+        if (com.robotdash.orbitgps.nav.TripLink.payloadOf(uri) != null) {
+            i.data = null
+            val payload = com.robotdash.orbitgps.nav.TripLink.payloadOf(uri)!!
+            val trip = com.robotdash.orbitgps.nav.TripLink.decode(payload)
+            if (trip == null) Toast.makeText(this, R.string.trip_bad_link, Toast.LENGTH_LONG).show() else openTrip(trip, payload)
+            return
+        }
         val g = com.robotdash.orbitgps.car.GeoQuery.parse(uri) ?: return
         i.data = null   // handle once
         if (g.query.isBlank()) { g.pt?.let { previewTo(it, getString(R.string.dropped_pin)) }; return }
         openSearch()
         searchInput.setText(g.query)
         searchInput.setSelection(g.query.length)
+    }
+
+    private val savedTrips by lazy { com.robotdash.orbitgps.search.SavedTrips(this) }
+
+    /** A trip link was opened: show the trip with Go and Save. */
+    private fun openTrip(trip: com.robotdash.orbitgps.nav.TripLink, payload: String) {
+        if (core.mode == NavCore.Mode.NAVIGATING) {
+            BigMenu.show(this, getString(R.string.trip_replace_q), listOf(
+                BigMenu.Choice(getString(R.string.trip_replace), "🗺"),
+            ), cancelLabel = getString(R.string.keep_going)) { core.stop(); openTrip(trip, payload) }
+            return
+        }
+        showTrip(trip, payload)
+    }
+
+    /**
+     * The trip screen: its stops, then ▶ Go, Save for later (or Delete when it's already saved).
+     * Its first stop is where it starts: if the phone is already there (within 1 km) the route
+     * starts here; otherwise Go drives to the start first, and a second tile skips it.
+     */
+    private fun showTrip(trip: com.robotdash.orbitgps.nav.TripLink, payload: String) {
+        // Through points (from dragging the route in the planner) aren't stops: each belongs to the stop after it.
+        val all = ArrayList<NavCore.Stop>()
+        val pending = ArrayList<Pt>()
+        val throughFor = ArrayList<Pair<Pt, Int>>()   // point, index in [all] of the stop it leads to
+        trip.stops.forEach { t ->
+            if (t.through) pending += t.pt
+            else { pending.forEach { throughFor += it to all.size }; pending.clear(); all += NavCore.Stop(t.pt, t.name.ifBlank { getString(R.string.dropped_pin) }) }
+        }
+        val dest = all.last()
+        fun throughs() = throughFor.map { (pt, i) -> NavCore.Through(pt, if (i == all.lastIndex) null else all[i]) }
+        val title = trip.name.ifBlank { if (all.size > 1) getString(R.string.trip_to, dest.name) else dest.name }
+        val f = core.lastFix
+        val away = if (all.size > 1) f?.let { Geo.distance(Pt(it.latitude, it.longitude), all.first().pt) } else null
+        val atStart = all.size == 1 || (away != null && away < 1000)
+        val list = all.mapIndexed { i, s ->
+            val mark = when { all.size == 1 -> "📍"; i == 0 -> "🟢"; i == all.size - 1 -> "🏁"; else -> "$i." }
+            "$mark  ${s.name}"
+        }.joinToString("\n")
+        val saved = savedTrips.has(payload)
+
+        fun go(withStart: Boolean) {
+            if (!core.routes.available) { previewTo(dest.pt, dest.name, title); return }
+            val via = (if (withStart) all.dropLast(1) else all.drop(1).dropLast(1)).take(23)
+            Toast.makeText(this, R.string.trip_planning, Toast.LENGTH_SHORT).show()
+            core.previewTrip(via, dest.pt, dest.name, title, goWhenReady = true, through = throughs())
+        }
+        val choices = ArrayList<BigMenu.Choice>()
+        val actions = ArrayList<() -> Unit>()
+        if (atStart) {
+            choices += BigMenu.Choice(getString(R.string.trip_go), "▶", getString(R.string.trip_go_detail), primary = true)
+            actions += { go(false) }
+        } else {
+            val first = all.first()
+            choices += BigMenu.Choice(getString(R.string.trip_go), "▶",
+                if (away != null) getString(R.string.trip_go_via_start, first.name, Format.distance(away)) else getString(R.string.trip_go_via_start_nofix, first.name),
+                primary = true)
+            actions += { go(true) }
+            choices += BigMenu.Choice(getString(R.string.trip_skip_start, first.name), "🚗", getString(R.string.trip_skip_detail))
+            actions += { go(false) }
+        }
+        choices += BigMenu.Choice(getString(R.string.trip_preview), "🗺", getString(R.string.trip_preview_detail))
+        actions += {
+            if (!core.routes.available) previewTo(dest.pt, dest.name, title)
+            else core.previewTrip((if (atStart) all.drop(1) else all).dropLast(1).take(23), dest.pt, dest.name, title, through = throughs())
+        }
+        if (saved) {
+            choices += BigMenu.Choice(getString(R.string.trip_delete), "🗑", danger = true)
+            actions += { savedTrips.remove(payload); Toast.makeText(this, R.string.trip_deleted, Toast.LENGTH_SHORT).show() }
+        } else {
+            choices += BigMenu.Choice(getString(R.string.trip_save), "💾", getString(R.string.trip_save_detail))
+            actions += {
+                savedTrips.add(payload)
+                Toast.makeText(this, R.string.trip_saved, Toast.LENGTH_LONG).show()
+                showTrip(trip, payload)
+            }
+        }
+        BigMenu.show(this, title, choices, message = list, cancelLabel = getString(R.string.trip_not_now)) { actions[it]() }
+    }
+
+    /** ☰ → Saved trips. */
+    private fun showSavedTrips() {
+        val trips = savedTrips.all()
+        if (trips.isEmpty()) {
+            BigMenu.show(this, getString(R.string.trips_title), emptyList(), message = getString(R.string.trips_none),
+                cancelLabel = getString(R.string.close)) {}
+            return
+        }
+        val here = core.lastFix?.let { Pt(it.latitude, it.longitude) }
+        BigMenu.show(this, getString(R.string.trips_title), trips.map { t ->
+            val tr = t.trip!!
+            val last = tr.stops.last()
+            val name = tr.name.ifBlank { if (tr.stops.size > 1) getString(R.string.trip_to, last.name) else last.name }
+            val bits = ArrayList<String>()
+            val places = tr.stops.count { !it.through }
+            bits += resources.getQuantityString(R.plurals.trip_places, places, places)
+            if (here != null) bits += getString(R.string.trip_start_away, Format.distance(Geo.distance(here, tr.stops.first().pt)))
+            BigMenu.Choice(name, "🗺", bits.joinToString(" · "))
+        }, cancelLabel = getString(R.string.close)) { i -> showTrip(trips[i].trip!!, trips[i].payload) }
     }
 
     private fun bindViews() {
@@ -403,11 +510,13 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         if (mode == NavCore.Mode.PREVIEW) {
             previewTitle.text = core.destinationName
             val r = core.previewRoute
+            val via = core.previewStops
+            val viaLine = if (via.isEmpty()) "" else getString(R.string.trip_via, via.joinToString(" › ") { it.name }) + "\n"
             previewInfo.text = when {
-                r != null -> "${Format.distance(r.length)} · ${Format.duration(r.durationSec)} · " +
+                r != null -> viaLine + "${Format.distance(r.length)} · ${Format.duration(r.durationSec)} · " +
                     getString(R.string.arrive_at, timeAt(r.durationSec)) + "\n" + getString(R.string.turns_tap_hint)
-                core.previewError != null -> core.previewError
-                else -> getString(R.string.routing)
+                core.previewError != null -> viaLine + core.previewError
+                else -> viaLine + getString(R.string.routing)
             }
             findViewById<View>(R.id.goBtn).isEnabled = r != null
             findViewById<View>(R.id.simBtn).isEnabled = r != null
@@ -1404,6 +1513,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
             if (core.mode == NavCore.Mode.NAVIGATING && core.stops.isNotEmpty())
                 add(getString(R.string.menu_stops, core.stops.size) to { showStops() })
             add(getString(R.string.menu_saved) to { showSavedPlaces() })
+            add(getString(R.string.menu_trips) to { showSavedTrips() })
             add(getString(R.string.menu_find) to { openSearch() })
             add(getString(R.string.menu_style) to { chooseMapStyle() })
             add(getString(R.string.menu_marker) to { chooseMarker() })
@@ -2237,7 +2347,10 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
     override fun onLowMemory() { super.onLowMemory(); mapView.onLowMemory() }
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); mapView.onSaveInstanceState(outState) }
 
+    private val goHook: () -> Unit = { startNav(false) }
+
     override fun onDestroy() {
+        if (core.goHook === goHook) core.goHook = null
         core.removeListener(this)
         main.removeCallbacksAndMessages(null)
         io.shutdown()

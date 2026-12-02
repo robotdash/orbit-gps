@@ -154,4 +154,21 @@ class DemoDriveTest {
         NavCore.removeStop(0); seconds(1)
         assertEquals(0, NavCore.stops.size)
     }
+
+    /** Dec 2: a demo drive somewhere else (Vancouver for store screenshots) while the phone is at home. */
+    @Test fun demoFromAPickedStartIgnoresWhereThePhoneIs() {
+        val van = Pt(49.2827, -123.1207); val vanEnd = Pt(49.2900, -123.1300)
+        NavCore.fixForTest(fix(home))
+        NavCore.demoFrom = van
+        NavCore.preview(vanEnd, "Stanley Park")
+        seconds(1)
+        assertTrue("route starts at the picked spot", Geo.distance(NavCore.previewRoute!!.points.first(), van) < 1)
+        NavCore.start(simulate = false)                   // Go from a picked start still runs as a demo
+        assertTrue(NavCore.simulating)
+        seconds(10)
+        NavCore.gpsChipFixForTest(fix(home))
+        assertTrue("car stays in Vancouver", Geo.distance(carAt(), van) < 1000)
+        NavCore.stop()
+        assertEquals(null, NavCore.demoFrom)              // next route is from the real position again
+    }
 }

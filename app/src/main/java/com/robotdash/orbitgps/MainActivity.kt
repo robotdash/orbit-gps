@@ -202,6 +202,16 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
                 if (core.mode != NavCore.Mode.NAVIGATING)
                     choices += BigMenu.Choice(getString(R.string.go_here), "🚗") to { previewTo(pt, getString(R.string.dropped_pin)) }
                 choices += BigMenu.Choice(getString(R.string.report_here), "📍", getString(R.string.report_here_detail)) to { reportSpot(pt) }
+                if (core.mode != NavCore.Mode.NAVIGATING) {
+                    if (core.demoFrom == null)
+                        choices += BigMenu.Choice(getString(R.string.demo_from_here), "🎬", getString(R.string.demo_from_here_detail)) to {
+                            core.demoFrom = pt
+                            main.removeCallbacks(resumeFollow)   // stay here to pick where to go
+                            Toast.makeText(this, R.string.demo_from_set, Toast.LENGTH_LONG).show()
+                        }
+                    else
+                        choices += BigMenu.Choice(getString(R.string.demo_from_clear), "🎬") to { core.demoFrom = null }
+                }
                 BigMenu.show(this, getString(R.string.dropped_pin), choices.map { it.first }) { choices[it].second() }
                 true
             }
@@ -594,7 +604,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         following = false
         recenterBtn.visibility = View.VISIBLE
         main.removeCallbacks(resumeFollow)
-        if (core.mode != NavCore.Mode.PREVIEW) main.postDelayed(resumeFollow, RESUME_FOLLOW_MS)
+        if (core.mode != NavCore.Mode.PREVIEW && core.demoFrom == null) main.postDelayed(resumeFollow, RESUME_FOLLOW_MS)
     }
 
     private fun follow() {

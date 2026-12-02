@@ -271,6 +271,10 @@
     <string name="show_list">☰  List</string>
     <string name="map_results_title">%1$s %2$s</string>
     <string name="go_here">Go here</string>
+    <string name="demo_from_here">Start a demo drive from here</string>
+    <string name="demo_from_here_detail">Then pick where to go. Drives from here are always demos.</string>
+    <string name="demo_from_set">Demo start set. Now search, or long-press the map, for where to go, then tap Demo drive.</string>
+    <string name="demo_from_clear">Cancel the demo start point</string>
     <string name="shortcuts_header">Your shortcuts</string>
     <string name="shortcuts_hint">These 6 show on the main screen. Hold any tile below (Home, Work and Favourites too) and drag it onto one to change it.</string>
     <string name="shortcut_set">%1$s is now a shortcut</string>

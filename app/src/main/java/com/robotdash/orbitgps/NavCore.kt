@@ -59,6 +59,12 @@ object NavCore {
     var navigator: Navigator? = null; private set
     var progress: RouteTracker.Progress? = null; private set
     var simulating = false; private set
+    /**
+     * Where the next demo drive starts, picked on the map (for showing the app off somewhere else).
+     * While set, routes are planned from here and Go runs as a demo. Cleared when that demo ends.
+     */
+    var demoFrom: Pt? = null
+        set(v) { field = v; changed() }
 
     /** The route being shown: the active one while navigating, else the preview. */
     val currentRoute: Route? get() = navigator?.route ?: previewRoute
@@ -144,10 +150,11 @@ object NavCore {
         mode = Mode.PREVIEW
         changed()
         val f = from ?: lastFix
-        if (f == null) { previewError = app.getString(R.string.need_fix); changed(); return }
+        val fake = demoFrom.takeIf { from == null }
+        if (f == null && fake == null) { previewError = app.getString(R.string.need_fix); changed(); return }
         if (routeForTest == null && !routes.available) { previewError = app.getString(R.string.routing_missing); changed(); return }
-        val start = Pt(f.latitude, f.longitude)
-        val heading = if (f.speed > 2f) f.bearing.toDouble() else null
+        val start = fake ?: Pt(f!!.latitude, f.longitude)
+        val heading = if (fake == null && f!!.speed > 2f) f.bearing.toDouble() else null
         plan(start, heading, dest) { result ->
             main.post {
                 if (mode != Mode.PREVIEW || destination != dest) return@post
@@ -170,6 +177,7 @@ object NavCore {
         demoPending = false
         val route = previewRoute ?: return
         val dest = destination ?: return
+        val simulate = simulate || demoFrom != null   // a route from a picked start can only be a demo
         stops = emptyList(); droppedOnThisRoute = 0
         saved.addRecent(SavedPlaces.Saved(destinationName, destinationDetail, dest))
         arrivalScheduled = false
@@ -234,6 +242,7 @@ object NavCore {
 
     fun stop() {
         demoPending = false
+        if (simulating) demoFrom = null
         stops = emptyList(); droppedOnThisRoute = 0; stopError = null
         passedStop = null; main.removeCallbacks(clearPassed)
         main.removeCallbacks(simTick)

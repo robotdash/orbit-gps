@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Position marker: a red car seen from above, front pointing up. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#40000000" android:pathData="M18,7 L30,7 Q35,7 35,13 L35,40 Q35,45 30,45 L18,45 Q13,45 13,40 L13,13 Q13,7 18,7 Z" />
+    <path android:fillColor="#E63946" android:strokeColor="#0C1430" android:strokeWidth="1.8"
+        android:pathData="M18,4 L30,4 Q35,4 35,10 L35,38 Q35,43 30,43 L18,43 Q13,43 13,38 L13,10 Q13,4 18,4 Z" />
+    <path android:fillColor="#1D2A44" android:pathData="M15.5,15 Q24,11.5 32.5,15 L31,20.5 Q24,18.5 17,20.5 Z" />
+    <path android:fillColor="#F05A66" android:pathData="M17.5,21.5 Q24,20 30.5,21.5 L30.5,32 Q24,33 17.5,32 Z" />
+    <path android:fillColor="#1D2A44" android:pathData="M17.5,34 Q24,35.5 30.5,34 L31.5,38.5 Q24,40.5 16.5,38.5 Z" />
+    <path android:fillColor="#FFE28A" android:pathData="M15.5,5.5 L19.5,5.5 L19.5,7.5 L15.2,7.5 Z M28.5,5.5 L32.5,5.5 L32.8,7.5 L28.5,7.5 Z" />
+    <path android:fillColor="#E63946" android:strokeColor="#0C1430" android:strokeWidth="1"
+        android:pathData="M12.8,17 L10.5,16.5 L10.5,19 L12.8,19.5 Z M35.2,17 L37.5,16.5 L37.5,19 L35.2,19.5 Z" />
+</vector>

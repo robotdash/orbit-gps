@@ -67,8 +67,11 @@ object Spots {
     }
 
     /** "Still good" / "gone or changed" for an approved spot. */
-    fun vote(ctx: Context, id: Long, good: Boolean) {
-        enqueue(ctx, JSONObject().put("path", "vote").put("body", JSONObject().put("id", id).put("good", good)))
+    /** [abuse]: the note is offensive or not about the place; it goes straight back for review. */
+    fun vote(ctx: Context, id: Long, good: Boolean, abuse: Boolean = false) {
+        val body = JSONObject().put("id", id).put("good", good)
+        if (abuse) body.put("reason", "abuse")
+        enqueue(ctx, JSONObject().put("path", "vote").put("body", body))
         val v = prefs(ctx).getString("voted", "") ?: ""
         prefs(ctx).edit().putString("voted", "$v,$id").apply()
     }

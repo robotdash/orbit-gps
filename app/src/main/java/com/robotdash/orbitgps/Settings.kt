@@ -55,6 +55,15 @@ class Settings(ctx: Context) {
         get() = p.getBoolean("view3d", true)
         set(v) = p.edit().putBoolean("view3d", v).apply()
 
+    /** What marks your position on the map (phone and car screen). */
+    var marker: Marker
+        get() = runCatching { Marker.valueOf(p.getString("marker", "ARROW")!!) }.getOrDefault(Marker.ARROW)
+        set(v) = p.edit().putString("marker", v.name).apply()
+
+    enum class Marker(val drawable: Int) {
+        ARROW(R.drawable.ic_car_arrow), CAR(R.drawable.ic_marker_car), VAN(R.drawable.ic_marker_van), ORBIT(R.drawable.ic_marker_orbit)
+    }
+
     var rvMode: Boolean
         get() = p.getBoolean("rvMode", false)
         set(v) = p.edit().putBoolean("rvMode", v).apply()

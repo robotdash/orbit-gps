@@ -85,7 +85,8 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         const val TILT_3D = 60.0
         const val ONLINE_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
         const val ONLINE_STYLE_NIGHT_URL = "https://tiles.openfreemap.org/styles/dark"
-        const val KOFI_URL = "https://ko-fi.com/dashorbit"
+        const val PRIVACY_URL = "https://orbitgps.ca/privacy.html"
+        const val WEBSITE_URL = "https://robotdash.ca"
         val START = LatLng(54.5163, -128.6035) // Terrace
         private const val RESUME_FOLLOW_MS = 15_000L
         private const val ROUTE_SRC = "orbit-route"
@@ -285,6 +286,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         navSpeed = findViewById(R.id.navSpeed)
         speedBox = findViewById(R.id.speedBox)
         carArrow = findViewById(R.id.carArrow)
+        carArrow.setImageResource(core.settings.marker.drawable)
         fabColumn = findViewById(R.id.fabColumn)
         muteBtn = findViewById(R.id.muteBtn)
         muteBtn.setOnClickListener {
@@ -537,7 +539,10 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
                 setCamera(pose); lastCam = pose; pacer.moved(ms)
             }
         }
-        if (pacer.canMove(ms) || !following) placeArrow(m, pose)
+        // Every frame, right after any camera move: the arrow must follow the new projection. (Before
+        // 4.0 it was only placed on frames without a move, so a demo drive that starts moving never
+        // showed it.)
+        placeArrow(m, pose)
     }
 
     /** Any finger on the screen pauses the follow camera, so the tap is handled straight away. */
@@ -1024,6 +1029,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         if (!voted) {
             choices += BigMenu.Choice(getString(R.string.spot_still_good), "👍", getString(R.string.spot_still_good_detail))
             choices += BigMenu.Choice(getString(R.string.spot_gone), "👎", getString(R.string.spot_gone_detail))
+            choices += BigMenu.Choice(getString(R.string.spot_abuse), "🚩", getString(R.string.spot_abuse_detail))
         }
         val title = (if (number > 0) "$number.  " else "") + r.name
         BigMenu.show(this, title, choices, message = listOfNotNull(dist, r.detail.ifBlank { null }, getString(R.string.spot_reported_by_users))
@@ -1031,7 +1037,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
             when (i) {
                 0 -> r.pt?.let { clearResultPins(); choosePlace(it, r.name, r.detail) }
                 else -> {
-                    com.robotdash.orbitgps.spots.Spots.vote(this, id, good = i == 1)
+                    com.robotdash.orbitgps.spots.Spots.vote(this, id, good = i == 1, abuse = i == 3)
                     sendSpots()
                     Toast.makeText(this, R.string.spot_vote_thanks, Toast.LENGTH_SHORT).show()
                 }
@@ -1389,6 +1395,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
             add(getString(R.string.menu_saved) to { showSavedPlaces() })
             add(getString(R.string.menu_find) to { openSearch() })
             add(getString(R.string.menu_style) to { chooseMapStyle() })
+            add(getString(R.string.menu_marker) to { chooseMarker() })
             add(getString(R.string.menu_maps) to { regionMenu() })
             add(getString(if (core.settings.rvMode) R.string.menu_rv_on else R.string.menu_rv_off) to { toggleRvMode() })
             add(getString(R.string.menu_report) to { here()?.let { reportSpot(it) } })
@@ -1429,6 +1436,20 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         ), message = getString(R.string.stop_passed_ask), cancelLabel = null) { which ->
             goBackDialog = null
             if (which == 0) core.goBackToPassedStop() else core.dismissPassedStop()
+        }
+    }
+
+    private fun chooseMarker() {
+        val all = Settings.Marker.entries
+        val labels = mapOf(Settings.Marker.ARROW to R.string.marker_arrow, Settings.Marker.CAR to R.string.marker_car,
+            Settings.Marker.VAN to R.string.marker_van, Settings.Marker.ORBIT to R.string.marker_orbit)
+        val icons = mapOf(Settings.Marker.ARROW to "➤", Settings.Marker.CAR to "🚗", Settings.Marker.VAN to "🚐", Settings.Marker.ORBIT to "🐶")
+        BigMenu.show(this, getString(R.string.marker_title), all.map {
+            BigMenu.Choice(getString(labels.getValue(it)), icons.getValue(it), selected = it == core.settings.marker)
+        }) { i ->
+            core.settings.marker = all[i]
+            carArrow.setImageResource(all[i].drawable)
+            core.notifyStateChanged()   // the car screen redraws with the new marker
         }
     }
 
@@ -1769,8 +1790,11 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         val v = layoutInflater.inflate(R.layout.dialog_about, null)
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
         v.findViewById<TextView>(R.id.aboutVersion).text = getString(R.string.about_version, version)
-        v.findViewById<Button>(R.id.btnKofi).setOnClickListener {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL))) }
+        v.findViewById<Button>(R.id.btnWebsite).setOnClickListener {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(WEBSITE_URL))) }
+        }
+        v.findViewById<Button>(R.id.btnPrivacy).setOnClickListener {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }
         }
         val b = AlertDialog.Builder(this).setView(v).setPositiveButton(android.R.string.ok, null)
         // Only offered when something has gone wrong and been recorded.

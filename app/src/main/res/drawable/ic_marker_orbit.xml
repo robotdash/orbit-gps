@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Position marker: Orbit's head seen from above (nose to the front), long ears and the white heart blaze. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#40000000" android:pathData="M24,6 C33,6 37,14 37,24 C37,34 32,44 24,44 C16,44 11,34 11,24 C11,14 15,6 24,6 Z" />
+    <path android:fillColor="#5E3219" android:strokeColor="#0C1430" android:strokeWidth="1.2"
+        android:pathData="M14.5,17 C8,18 5,28 6.5,37 C7.5,42 12.5,42 13.5,37 C14.5,31 15.5,24 14.5,17 Z" />
+    <path android:fillColor="#5E3219" android:strokeColor="#0C1430" android:strokeWidth="1.2"
+        android:pathData="M33.5,17 C40,18 43,28 41.5,37 C40.5,42 35.5,42 34.5,37 C33.5,31 32.5,24 33.5,17 Z" />
+    <path android:fillColor="#7D4526" android:strokeColor="#0C1430" android:strokeWidth="1.6"
+        android:pathData="M24,8 C31,8 34.5,15 34.5,24 C34.5,33 30.5,41 24,41 C17.5,41 13.5,33 13.5,24 C13.5,15 17,8 24,8 Z" />
+    <path android:fillColor="#F7F0E6" android:pathData="M24,6.5 C29,6.5 30.5,11 30.5,14.5 C30.5,17.5 27.5,19 24,19 C20.5,19 17.5,17.5 17.5,14.5 C17.5,11 19,6.5 24,6.5 Z" />
+    <path android:fillColor="#4A2A20" android:pathData="M24,5 C26.8,5 27.8,6.6 27.8,8.2 C27.8,9.8 26,10.8 24,10.8 C22,10.8 20.2,9.8 20.2,8.2 C20.2,6.6 21.2,5 24,5 Z" />
+    <path android:fillColor="#F7F0E6" android:pathData="M24,24 C20.6,24.8 18.4,27.6 19.6,30 C20.4,31.5 22.4,31.5 24,29.8 C25.6,31.5 27.6,31.5 28.4,30 C29.6,27.6 27.4,24.8 24,24 Z" />
+    <path android:fillColor="#2A1608" android:pathData="M18.4,19.6 m-2.2,0 a2.2,2.2 0 1,1 4.4,0 a2.2,2.2 0 1,1 -4.4,0 M29.6,19.6 m-2.2,0 a2.2,2.2 0 1,1 4.4,0 a2.2,2.2 0 1,1 -4.4,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M18.9,18.9 m-0.7,0 a0.7,0.7 0 1,1 1.4,0 a0.7,0.7 0 1,1 -1.4,0 M30.1,18.9 m-0.7,0 a0.7,0.7 0 1,1 1.4,0 a0.7,0.7 0 1,1 -1.4,0" />
+</vector>

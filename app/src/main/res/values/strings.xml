@@ -102,8 +102,9 @@
     <string name="about_badge">Orbit, a chocolate and white cocker spaniel</string>
     <string name="about_version">Orbit GPS %1$s</string>
     <string name="about_dedication">Named for Orbit, a very good boy.\nAlways by your side.</string>
-    <string name="about_free">Orbit GPS is free, with no ads and no subscriptions. Maps, routing and voice all work offline. If it helps you on the road, you can buy the developer a coffee.</string>
-    <string name="about_kofi">☕  Support on Ko-fi</string>
+    <string name="about_free">Orbit GPS is free, with no ads and no subscriptions. Maps, routing and voice all work offline. Made by robotdash studios.</string>
+    <string name="about_website">🌐  robotdash.ca</string>
+    <string name="about_privacy">Privacy policy</string>
     <string name="about_credits">Map and road data © OpenStreetMap contributors (ODbL).\nAddresses: BC Address Geocoder, Province of British Columbia (Open Government Licence – BC).\nBusinesses: Overture Maps Foundation (CDLA-Permissive-2.0).\nMap tiles: Protomaps. Map display: MapLibre.\nTerrain: Mapzen Terrain Tiles / AWS Open Data (sources include NRCan CDEM, SRTM).\nRouting: Valhalla. Voice: Kokoro (Apache 2.0).\nby robotdash studios</string>
     <string name="home_plain">Home</string>
     <string name="work_plain">Work</string>
@@ -180,6 +181,12 @@
     <string name="menu_settings">⚙️   Settings</string>
     <string name="menu_about">ℹ️   About Orbit GPS</string>
     <string name="menu_style">🎨   Map style</string>
+    <string name="menu_marker">🚗   Your marker on the map</string>
+    <string name="marker_title">What shows where you are</string>
+    <string name="marker_arrow">Arrow</string>
+    <string name="marker_car">Car</string>
+    <string name="marker_van">Camper van</string>
+    <string name="marker_orbit">Orbit</string>
     <string name="drive_to_route">Drive to the highlighted route</string>
     <string name="add_stop_detail">Stop here on the way, then carry on to %1$s</string>
     <string name="go_instead_detail">Drop the current trip and go here</string>
@@ -287,6 +294,8 @@
     <string name="spot_still_good_detail">I was here and it\'s as described</string>
     <string name="spot_gone">Gone or changed</string>
     <string name="spot_gone_detail">Closed, not allowed any more, or wrong</string>
+    <string name="spot_abuse">Note is inappropriate</string>
+    <string name="spot_abuse_detail">Offensive or not about this place: it goes back for review</string>
     <string name="spot_vote_thanks">Thanks for checking!</string>
     <string name="spot_reported_by_users">Reported by Orbit users</string>
     <string name="cat_none_reported">No reported spots nearby yet. Long-press the map to report one.</string>

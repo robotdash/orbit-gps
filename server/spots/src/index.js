@@ -1,7 +1,7 @@
 // Orbit GPS spots service (Cloudflare Worker + D1) — spots.orbitgps.ca
 //
 //   POST /report      {type, lat, lon, note, flags[]}   → stored as "pending"
-//   POST /vote        {id, good}                        → still good / gone or changed
+//   POST /vote        {id, good, reason?}               → still good / gone or changed / (reason "abuse") inappropriate note
 //   GET  /spots.json  approved spots, for the app (cached 10 min)
 //   GET  /admin       review page (password: ADMIN_PASSWORD secret)
 //
@@ -79,8 +79,10 @@ async function vote(req, env) {
   if (!Number.isInteger(id) || id <= 0) return json({ error: "bad id" }, 400);
   if (!(await allow(env, req, "vote:" + id, 1))) return json({ ok: true, counted: false }); // one vote per spot per day
   const t = now();
+  const abuse = !b.good && b.reason === "abuse";
   const sql = b.good
     ? "UPDATE spots SET up=up+1, confirmed=?, updated=? WHERE id=? AND status='approved'"
+    : abuse ? "UPDATE spots SET down=down+1, abuse=abuse+1, updated=? WHERE id=? AND status='approved'"
     : "UPDATE spots SET down=down+1, updated=? WHERE id=? AND status='approved'";
   const r = b.good ? await env.DB.prepare(sql).bind(t, t, id).run() : await env.DB.prepare(sql).bind(t, id).run();
   return json({ ok: true, counted: r.meta.changes > 0 });
@@ -117,7 +119,7 @@ async function adminApi(req, env, id) {
     const merged = { type: row.type, lat: row.lat, lon: row.lon, note: row.note, flags: row.flags ? row.flags.split(",") : [], ...(b.edit || {}) };
     const [s, err] = clean(merged);
     if (err) return json({ error: err }, 400);
-    await env.DB.prepare("UPDATE spots SET status='approved', type=?, lat=?, lon=?, note=?, flags=?, updated=?, confirmed=COALESCE(confirmed,?), down=0 WHERE id=?")
+    await env.DB.prepare("UPDATE spots SET status='approved', type=?, lat=?, lon=?, note=?, flags=?, updated=?, confirmed=COALESCE(confirmed,?), down=0, abuse=0 WHERE id=?")
       .bind(s.type, s.lat, s.lon, s.note, s.flags, t, t, id).run();
   } else if (b.action === "reject") {
     await env.DB.prepare("UPDATE spots SET status='rejected', updated=? WHERE id=?").bind(t, id).run();
@@ -130,7 +132,7 @@ async function adminList(env) {
   await env.DB.prepare("DELETE FROM spots WHERE status='rejected' AND updated < ?")
     .bind(new Date(Date.now() - 30 * 86400e3).toISOString()).run();
   const { results } = await env.DB.prepare(
-    "SELECT * FROM spots WHERE status='pending' OR (status='approved' AND down >= 2 AND down > up) ORDER BY id").all();
+    "SELECT * FROM spots WHERE status='pending' OR (status='approved' AND ((down >= 2 AND down > up) OR abuse > 0)) ORDER BY id").all();
   const counts = await env.DB.prepare("SELECT status, COUNT(*) n FROM spots GROUP BY status").all();
   return json({ todo: results, counts: counts.results, types: TYPES, flags: FLAGS, flagLabels: FLAG_LABELS });
 }
@@ -167,7 +169,7 @@ async function load(){
     const fl=d.flags.map(f=>'<label><input type="checkbox" value="'+f+'"'+((","+s.flags+",").includes(","+f+",")?" checked":"")+'> '+esc(d.flagLabels[f]||f)+'</label>').join("");
     el.innerHTML='<div class="map"></div><div class="body"><div class="t">'+(d.types[s.type]||{}).emoji+" "+esc((d.types[s.type]||{}).label||s.type)+'</div>'+
       '<div class="sub">#'+s.id+" · "+s.created.slice(0,16).replace("T"," ")+" UTC · "+s.lat.toFixed(5)+", "+s.lon.toFixed(5)+
-      (flagged?' · <b style="color:#ff9100">reported gone: 👍 '+s.up+" 👎 "+s.down+"</b>":"")+
+      (flagged?' · <b style="color:#ff9100">reported gone: 👍 '+s.up+" 👎 "+s.down+"</b>":"")+(s.abuse>0?' · <b style="color:#e63946">🚩 reported inappropriate ×'+s.abuse+"</b>":"")+
       ' · <a style="color:var(--accent)" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+s.lat+","+s.lon+'">street view</a></div>'+
       '<select class="type">'+opts+'</select><textarea class="note" rows="2" maxlength="300">'+esc(s.note)+'</textarea><div>'+fl+'</div>'+
       '<div class="row"><button class="approve">'+(flagged?"Keep":"Approve")+'</button><button class="reject">'+(flagged?"Remove":"Reject")+'</button></div></div>';

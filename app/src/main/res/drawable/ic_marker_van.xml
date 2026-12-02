@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Position marker: a camper van seen from above (teal nose, cream roof, red canoe), front pointing up. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#40000000" android:pathData="M17,5 L31,5 Q36,5 36,11 L36,42 Q36,46 32,46 L16,46 Q12,46 12,42 L12,11 Q12,5 17,5 Z" />
+    <path android:fillColor="#F4ECD8" android:strokeColor="#0C1430" android:strokeWidth="1.8"
+        android:pathData="M17,2 L31,2 Q36,2 36,8 L36,40 Q36,44 32,44 L16,44 Q12,44 12,40 L12,8 Q12,2 17,2 Z" />
+    <path android:fillColor="#2FA3B5" android:pathData="M17,2.9 L31,2.9 Q35.1,2.9 35.1,8 L35.1,10 L12.9,10 L12.9,8 Q12.9,2.9 17,2.9 Z" />
+    <path android:fillColor="#1D2A44" android:pathData="M14,10.5 L34,10.5 L33,14.5 L15,14.5 Z" />
+    <path android:fillColor="#FFE28A" android:pathData="M14.5,3.6 L18,3.6 L18,5.4 L14.2,5.4 Z M30,3.6 L33.5,3.6 L33.8,5.4 L30,5.4 Z" />
+    <path android:fillColor="#555555" android:pathData="M15,19 L33,19 L33,20.2 L15,20.2 Z M15,36 L33,36 L33,37.2 L15,37.2 Z" />
+    <path android:fillColor="#D62828" android:strokeColor="#9D0208" android:strokeWidth="0.8"
+        android:pathData="M24,15.5 Q28.2,27.5 24,41.5 Q19.8,27.5 24,15.5 Z" />
+    <path android:fillColor="#9D0208" android:pathData="M22.6,26 L25.4,26 L25.4,27.2 L22.6,27.2 Z M22.6,31 L25.4,31 L25.4,32.2 L22.6,32.2 Z" />
+</vector>

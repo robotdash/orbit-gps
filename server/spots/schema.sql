@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS spots (
   flags     TEXT NOT NULL DEFAULT '',      -- comma list: bigrig,toilets,cell,fee
   up        INTEGER NOT NULL DEFAULT 0,    -- "still good"
   down      INTEGER NOT NULL DEFAULT 0,    -- "gone / changed"
+  abuse     INTEGER NOT NULL DEFAULT 0,    -- "note is inappropriate" reports (4.0); existing DB: ALTER TABLE spots ADD COLUMN abuse INTEGER NOT NULL DEFAULT 0
   confirmed TEXT                           -- last "still good" (or approval) time
 );
 CREATE INDEX IF NOT EXISTS spots_status ON spots(status);

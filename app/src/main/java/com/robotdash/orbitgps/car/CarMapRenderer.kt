@@ -311,6 +311,10 @@ class CarMapRenderer(private val car: CarContext) : SurfaceCallback, NavCore.Lis
     }
     private val destFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E53935") }
     private val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val markerPics = HashMap<Settings.Marker, android.graphics.drawable.Drawable>()
+    private fun markerDrawable(m: Settings.Marker) =
+        markerPics.getOrPut(m) { androidx.core.content.ContextCompat.getDrawable(car, m.drawable)!!.mutate() }
+
     private val arrowFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2FD0FF") }
     private val arrowEdge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; color = Color.parseColor("#0C1430"); strokeJoin = Paint.Join.ROUND
@@ -379,9 +383,21 @@ class CarMapRenderer(private val car: CarContext) : SurfaceCallback, NavCore.Lis
                 moveTo(ax, ay - s * sy); lineTo(ax + s * 0.75f, ay + s * 0.8f * sy); lineTo(ax, ay + s * 0.35f * sy)
                 lineTo(ax - s * 0.75f, ay + s * 0.8f * sy); close()
             }
-            arrowEdge.strokeWidth = 3 * d
-            canvas.drawPath(arrow, arrowFill)
-            canvas.drawPath(arrow, arrowEdge)
+            val marker = NavCore.settings.marker
+            if (marker == Settings.Marker.ARROW) {
+                arrowEdge.strokeWidth = 3 * d
+                canvas.drawPath(arrow, arrowFill)
+                canvas.drawPath(arrow, arrowEdge)
+            } else {
+                // Car, camper van or Orbit (the same drawing as the phone), front pointing up, lying on the road in 3D.
+                val pic = markerDrawable(marker)
+                val half = (s * 1.45f).toInt()
+                canvas.save()
+                canvas.scale(1f, sy, ax, ay)
+                pic.setBounds((ax - half).toInt(), (ay - half).toInt(), (ax + half).toInt(), (ay + half).toInt())
+                pic.draw(canvas)
+                canvas.restore()
+            }
         } finally {
             surface.unlockCanvasAndPost(canvas)
         }

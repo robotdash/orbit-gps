@@ -1808,11 +1808,11 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         val v = lanes?.valid
         if (v == null || v.size < 2 || v.all { it }) { laneRow.visibility = View.GONE; return }
         val d = resources.displayMetrics.density
-        v.forEach { ok ->
+        v.forEachIndexed { i, ok ->
             laneRow.addView(View(this).apply {
-                setBackgroundResource(if (ok) R.drawable.lane_on else R.drawable.lane_off)
-                layoutParams = LinearLayout.LayoutParams((22 * d).toInt(), (30 * d).toInt()).apply {
-                    marginStart = (4 * d).toInt(); marginEnd = (4 * d).toInt()
+                background = LaneIcon(lanes.indications.getOrElse(i) { emptyList() }, ok)
+                layoutParams = LinearLayout.LayoutParams((28 * d).toInt(), (34 * d).toInt()).apply {
+                    marginStart = (3 * d).toInt(); marginEnd = (3 * d).toInt()
                 }
             })
         }

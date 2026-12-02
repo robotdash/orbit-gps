@@ -262,10 +262,13 @@ object JunctionRenderer {
 
             // Route arrow up the lane(s) to take, like the top-down pictures.
             val take = branchLaneIdx.filter { lanes[it].valid }.ifEmpty { branchLaneIdx.toList() }
-            routeArrow(branch[take.first()]!!, branch[take.last() + 1]!!, from = if (hasLanes) 0.42f else 0f)
+            // The orange arrow is the only arrow in the lane(s) to take: their painted lane arrows
+            // used to sit under it and the two tangled (Dec 2, exit 92 at Abbotsford).
+            routeArrow(branch[take.first()]!!, branch[take.last() + 1]!!, from = 0f)
 
             if (hasLanes) {
                 for (i in 0 until n) {
+                    if (i in take) continue
                     laneArrow((bottomX(i, n) + bottomX(i + 1, n)) / 2, H - 10 * u, lanes[i], bottomX(1, n) - bottomX(0, n))
                 }
             }

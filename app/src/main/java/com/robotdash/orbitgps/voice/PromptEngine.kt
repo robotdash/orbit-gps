@@ -41,7 +41,8 @@ enum class ManeuverType {
  * Lanes at the manoeuvre, listed left to right; true = lane is good for the route.
  * Example: 4 lanes, right two good -> [false, false, true, true]
  */
-data class Lanes(val valid: List<Boolean>)
+/** Lanes at a manoeuvre: which ones to use, and the arrows painted on each ("left", "straight"…). */
+data class Lanes(val valid: List<Boolean>, val indications: List<List<String>> = emptyList())
 
 data class Maneuver(
     val type: ManeuverType,

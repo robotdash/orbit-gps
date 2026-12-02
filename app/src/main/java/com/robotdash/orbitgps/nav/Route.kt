@@ -195,7 +195,9 @@ class Route(
                 }
                 else -> null
             }
-            return NavStep(man, m.optString("instruction", ""), name, idx, cum[idx.coerceIn(0, cum.size - 1)], icon)
+            // OSM sometimes tags the exit number as "EXIT 92": "Take exit EXIT 92 onto 11" → "Take exit 92 onto 11".
+            val text = m.optString("instruction", "").replace(Regex("\\b([Ee]xit) EXIT\\b"), "$1")
+            return NavStep(man, text, name, idx, cum[idx.coerceIn(0, cum.size - 1)], icon)
         }
 
         /** Lanes at the manoeuvre point, left to right. */
@@ -203,7 +205,11 @@ class Route(
             val first = inters?.optJSONObject(0) ?: return null
             val arr = first.optJSONArray("lanes") ?: return null
             val valid = (0 until arr.length()).map { arr.getJSONObject(it).optBoolean("valid", false) }
-            return if (valid.size >= 2) Lanes(valid) else null
+            val inds = (0 until arr.length()).map { k ->
+                val ind = arr.getJSONObject(k).optJSONArray("indications")
+                (0 until (ind?.length() ?: 0)).map { ind!!.getString(it) }.filter { it != "none" }
+            }
+            return if (valid.size >= 2) Lanes(valid, inds) else null
         }
 
         /**

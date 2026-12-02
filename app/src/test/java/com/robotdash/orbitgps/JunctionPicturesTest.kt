@@ -46,11 +46,29 @@ class JunctionPicturesTest {
                 LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight"), false),
                 LaneInfo(listOf("straight", "slight right"), true), LaneInfo(listOf("slight right"), true)),
                 Sign(listOf("BC 37"), listOf("Kitimat", "Airport"), "12"), "BC 37"),
+            // Dec 2, Hwy 1 exit 92 (Abbotsford): the lane arrow and the route arrow used to tangle.
+            "exit92_2lanes" to Junction(JunctionKind.HIGHWAY_EXIT, Side.RIGHT, listOf(
+                LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight", "slight right"), true)),
+                Sign(listOf("11"), listOf("Mission", "USA Border"), "92"), "11"),
             "fork_left_day" to Junction(JunctionKind.FORK, Side.LEFT, null, Sign(emptyList(), listOf("Prince Rupert"), null), "YH 16"),
         )
         for ((name, j) in cases) for (night in listOf(false, true)) {
             val b = render("${name}_${if (night) "n" else "d"}", j, night)
             assertTrue("$name has no route arrow", cyanPixels(b) > 400)
         }
+    }
+
+    @Test fun bannerLanesShowTheirArrows() {
+        val d = 3
+        val lanes = listOf(listOf("left") to true, listOf("straight") to false, listOf("straight", "right") to false, emptyList<String>() to false)
+        val bmp = Bitmap.createBitmap((lanes.size * 34) * d, 34 * d, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp); c.drawColor(0xFF1565C0.toInt())
+        lanes.forEachIndexed { i, (ind, ok) ->
+            LaneIcon(ind, ok).apply { setBounds(i * 34 * d + 3 * d, 0, i * 34 * d + 31 * d, 34 * d) }.draw(c)
+        }
+        File("build/junctions").mkdirs()
+        File("build/junctions/banner_lanes.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val px = IntArray(bmp.width * bmp.height).also { bmp.getPixels(it, 0, bmp.width, 0, 0, bmp.width, bmp.height) }
+        assertTrue("arrows drawn", px.count { it == 0xFFFFFFFF.toInt() } > 50)
     }
 }

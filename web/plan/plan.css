@@ -156,3 +156,9 @@ button.link:hover { text-decoration: underline; }
   .scroll { overflow: visible; }
   .brand { padding: 10px 14px; }
 }
+
+/* through points (made by dragging the route line) */
+.mk.v { width: 16px; height: 16px; border: 3px solid #1f6feb; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.badge.v { width: 14px; height: 14px; margin: 0 6px; background: #fff; border: 3px solid #1f6feb; }
+#stops li.via .n { font-weight: 500; color: #4a5563; }
+#stops li.via .d { font-size: 12px; }

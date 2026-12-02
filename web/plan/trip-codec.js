@@ -7,6 +7,8 @@
  *   line 1: trip name (may be empty)
  *   then one line per stop, first = start, last = destination:
  *     lat,lon,name          (5 decimals, ~1 m; the name may contain commas)
+ *   A name starting with "~" marks a through point: the route passes there but it isn't a
+ *   stop (made by dragging the route line in the planner). Ordinary names never start with "~".
  * The leading "1" is the format version.
  */
 (function (root) {
@@ -35,7 +37,8 @@
   function encode(trip) {
     var lines = [clean(trip.name, 60)];
     (trip.stops || []).slice(0, MAX_STOPS).forEach(function (s) {
-      lines.push(Number(s.lat).toFixed(5) + ',' + Number(s.lon).toFixed(5) + ',' + clean(s.name, 50));
+      var nm = clean(s.name, 50).replace(/^~+\s*/, '');
+      lines.push(Number(s.lat).toFixed(5) + ',' + Number(s.lon).toFixed(5) + ',' + (s.via ? '~' : '') + nm);
     });
     return VERSION + toB64url(lines.join('\n'));
   }
@@ -49,7 +52,10 @@
       var p = lines[i].split(',');
       var lat = parseFloat(p[0]), lon = parseFloat(p[1]);
       if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
-      stops.push({ lat: lat, lon: lon, name: clean(p.slice(2).join(','), 50) });
+      var nm = p.slice(2).join(','), via = nm.charAt(0) === '~';
+      var stop = { lat: lat, lon: lon, name: clean(via ? nm.slice(1) : nm, 50) };
+      if (via) stop.via = true;
+      stops.push(stop);
     }
     if (stops.length < 1) throw new Error('This trip link has no stops in it.');
     return { name: clean(lines[0], 60), stops: stops };
@@ -61,20 +67,25 @@
     return m ? m[1] : null;
   }
 
-  function gpx(trip) {
+  /** GPX: stops as waypoints, the route (stops + through points), and the road line as a track when known. */
+  function gpx(trip, line) {
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     var name = trip.name || 'Orbit GPS trip';
     var pts = trip.stops.map(function (s, i) {
       var n = s.name || ('Stop ' + (i + 1));
-      return { lat: s.lat.toFixed(6), lon: s.lon.toFixed(6), name: esc(n) };
+      return { lat: s.lat.toFixed(6), lon: s.lon.toFixed(6), name: esc(n), via: !!s.via };
     });
     return '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<gpx version="1.1" creator="Orbit GPS trip planner (orbitgps.ca)" xmlns="http://www.topografix.com/GPX/1/1">\n' +
       '  <metadata><name>' + esc(name) + '</name></metadata>\n' +
-      pts.map(function (p) { return '  <wpt lat="' + p.lat + '" lon="' + p.lon + '"><name>' + p.name + '</name></wpt>\n'; }).join('') +
+      pts.filter(function (p) { return !p.via; }).map(function (p) { return '  <wpt lat="' + p.lat + '" lon="' + p.lon + '"><name>' + p.name + '</name></wpt>\n'; }).join('') +
       '  <rte>\n    <name>' + esc(name) + '</name>\n' +
       pts.map(function (p) { return '    <rtept lat="' + p.lat + '" lon="' + p.lon + '"><name>' + p.name + '</name></rtept>\n'; }).join('') +
-      '  </rte>\n</gpx>\n';
+      '  </rte>\n' +
+      (line && line.length > 1 ? '  <trk>\n    <name>' + esc(name) + '</name>\n    <trkseg>\n' +
+        line.map(function (c) { return '      <trkpt lat="' + c[1].toFixed(6) + '" lon="' + c[0].toFixed(6) + '"/>\n'; }).join('') +
+        '    </trkseg>\n  </trk>\n' : '') +
+      '</gpx>\n';
   }
 
   root.OrbitTrip = { encode: encode, decode: decode, fromLocation: fromLocation, gpx: gpx, MAX_STOPS: MAX_STOPS };

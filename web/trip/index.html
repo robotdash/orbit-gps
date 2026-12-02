@@ -58,8 +58,8 @@
 (function () {
   var PKG = 'com.robotdash.orbitgps';
   var PLAY = 'https://play.google.com/store/apps/details?id=' + PKG;
-  var payload = OrbitTrip.fromLocation(location), trip;
-  try { trip = OrbitTrip.decode(payload); }
+  var payload = OrbitTrip.fromLocation(location), trip, full;
+  try { full = OrbitTrip.decode(payload); trip = { name: full.name, stops: full.stops.filter(function (s) { return !s.via; }) }; }
   catch (e) {
     document.getElementById('bad').hidden = false;
     if (payload) document.getElementById('badMsg').insertAdjacentText('afterbegin', e.message + ' ');
@@ -96,7 +96,7 @@
     ';S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end';
   if (!isAndroid) { open.hidden = true; document.getElementById('android').hidden = true; document.getElementById('desktop').hidden = false; }
 
-  var blob = new Blob([OrbitTrip.gpx(trip)], { type: 'application/gpx+xml' });
+  var blob = new Blob([OrbitTrip.gpx(full)], { type: 'application/gpx+xml' });
   var g = document.getElementById('gpx');
   g.href = URL.createObjectURL(blob);
   g.download = (trip.name || 'orbit-trip').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.gpx';

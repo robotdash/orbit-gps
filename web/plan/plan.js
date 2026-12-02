@@ -15,6 +15,9 @@
   var ROAD_FACTOR = 1.3;       // straight line → typical road distance
   var AVG_KMH = 78;            // rough average including towns
   var MAX_REGIONS_SHOWN = 5;
+  // Road routes come from the FOSSGIS Valhalla server (OpenStreetMap data, the same engine the
+  // app uses on the phone). Their rules: at most one request a second, credit OpenStreetMap.
+  var ROUTER = params.get('router') || 'https://valhalla1.openstreetmap.de/route';
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -231,7 +234,14 @@
   map.on('load', function () {
     map.addSource('route', { type: 'geojson', data: emptyFC() });
     map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 } });
-    map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1f6feb', 'line-width': 4, 'line-dasharray': [1.6, 1.4] } });
+    map.addLayer({ id: 'route-line', type: 'line', source: 'route', filter: ['!', ['get', 'est']], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1f6feb', 'line-width': 5 } });
+    map.addLayer({ id: 'route-est', type: 'line', source: 'route', filter: ['get', 'est'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1f6feb', 'line-width': 4, 'line-dasharray': [1.6, 1.4] } });
+    // Wide invisible line to grab: drag the route to pull it onto other roads.
+    map.addLayer({ id: 'route-hit', type: 'line', source: 'route', filter: ['!', ['get', 'est']], paint: { 'line-color': '#000', 'line-width': 22, 'line-opacity': 0 } });
+    map.addSource('pull', { type: 'geojson', data: emptyFC() });
+    map.addLayer({ id: 'pull-line', type: 'line', source: 'pull', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#1f6feb', 'line-width': 3, 'line-dasharray': [1, 1.2], 'line-opacity': 0.8 } });
+    map.addLayer({ id: 'pull-dot', type: 'circle', source: 'pull', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 7, 'circle-color': '#fff', 'circle-stroke-color': '#1f6feb', 'circle-stroke-width': 3 } });
+    setUpRoutePulling();
 
     map.addSource('area', { type: 'geojson', data: emptyFC() });
     map.addLayer({ id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': '#0f9d8a', 'fill-opacity': 0.06 } });
@@ -250,8 +260,10 @@
 
     mapReady = true;
     loadCatalog();
+    planRoad();
     renderAll(true);
   });
+  if (params.get('test')) window.orbitPlanTest = { map: function () { return map; }, road: function () { return road; }, trip: function () { return trip; } };
   map.on('moveend', function () {
     refreshRegions();
     var c = map.getCenter();
@@ -341,15 +353,146 @@
   function removeStop(i) { trip.stops.splice(i, 1); changed(false); }
 
   function changed(fit) {
+    var st = trip.stops;
+    while (st.length && st[0].via) st[0].via = false;          // a through point can't start or end a trip
+    if (st.length > 1 && st[st.length - 1].via) st[st.length - 1].via = false;
+    planRoad();
     store('orbit-plan-draft', Object.assign({ id: savedId }, trip));
     renderAll(fit);
     if (typeof renderWhere === 'function') renderWhere();
   }
 
   function badgeFor(i, n) {
+    var st = trip.stops;
     if (i === 0) return { cls: 's', text: 'A' };
     if (i === n - 1) return { cls: 'e', text: 'B' };
-    return { cls: '', text: String(i) };
+    if (st[i] && st[i].via) return { cls: 'v', text: '' };
+    var k = 0; for (var j = 1; j <= i; j++) if (!st[j].via) k++;
+    return { cls: '', text: String(k) };
+  }
+  /** The stop before [i] that isn't a through point. */
+  function prevStop(i) { for (var j = i - 1; j > 0; j--) if (!trip.stops[j].via) return j; return 0; }
+
+  /* ---------- road route ----------
+   * Stops are "break" points (you stop there); points made by dragging the route are
+   * "through" points (the route just passes there). One request per change, spaced out. */
+  var road = null;            // { key, coords: [[lon,lat]…], km, h, at: [km along for each stop] }
+  var roadState = '';         // '', 'busy', or an error message
+  var roadTimer = 0, roadAbort = null, lastRoadAt = 0;
+  function roadKey() { return trip.stops.map(function (s) { return s.lat.toFixed(5) + ',' + s.lon.toFixed(5) + (s.via ? 'v' : ''); }).join(';'); }
+  function haveRoad() { return road && road.key === roadKey(); }
+  function decode6(str) {
+    var out = [], i = 0, lat = 0, lon = 0;
+    while (i < str.length) {
+      var r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lat += (r & 1) ? ~(r >> 1) : r >> 1;
+      r = 0; sh = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lon += (r & 1) ? ~(r >> 1) : r >> 1;
+      out.push([lon / 1e6, lat / 1e6]);
+    }
+    return out;
+  }
+  function planRoad() {
+    clearTimeout(roadTimer);
+    var st = trip.stops, key = roadKey();
+    if (st.length < 2) { road = null; roadState = ''; return; }
+    if (haveRoad()) return;
+    roadState = 'busy';
+    roadTimer = setTimeout(function () {
+      if (roadAbort) roadAbort.abort();
+      var ctl = roadAbort = new AbortController();
+      var wait = Math.max(0, lastRoadAt + 1100 - Date.now());
+      setTimeout(function () {
+        if (ctl.signal.aborted) return;
+        lastRoadAt = Date.now();
+        var body = {
+          locations: st.map(function (s, i) { return { lat: +s.lat.toFixed(6), lon: +s.lon.toFixed(6), type: s.via && i > 0 && i < st.length - 1 ? 'through' : 'break' }; }),
+          costing: 'auto', directions_options: { units: 'kilometers' }, directions_type: 'none'
+        };
+        fetch(ROUTER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
+          .then(function (x) {
+            if (key !== roadKey()) return;
+            if (!x.ok || !x.d.trip) {
+              var m = String((x.d && (x.d.error || x.d.message)) || x.status);
+              roadState = /no path|no suitable edges|unable to find/i.test(m) ? 'There’s no road route between these places.' :
+                /exceed|max.*location/i.test(m) ? 'Too many points for the road route. Remove a few through points.' :
+                x.status === 429 ? 'The route server is busy. Try again in a moment.' : 'The road route couldn’t be loaded (' + m + ').';
+              road = null; renderAll(false); return;
+            }
+            var coords = [];
+            x.d.trip.legs.forEach(function (l, k) { var c = decode6(l.shape); coords = coords.concat(k ? c.slice(1) : c); });
+            road = { key: key, coords: coords, km: x.d.trip.summary.length, h: x.d.trip.summary.time / 3600, at: placeOnLine(st, coords) };
+            roadState = ''; renderAll(false);
+          }).catch(function (e) {
+            if (e.name === 'AbortError' || key !== roadKey()) return;
+            roadState = 'The route server didn’t answer. Showing straight lines for now.'; road = null; renderAll(false);
+          });
+      }, wait);
+    }, 350);
+  }
+  /** Km along [coords] where each stop sits (searching forward, so loops don't confuse it). */
+  function placeOnLine(st, coords) {
+    var cum = [0]; for (var i = 1; i < coords.length; i++) cum.push(cum[i - 1] + km({ lon: coords[i - 1][0], lat: coords[i - 1][1] }, { lon: coords[i][0], lat: coords[i][1] }));
+    var from = 0, at = [];
+    st.forEach(function (s, k) {
+      if (k === st.length - 1) { at.push(cum[cum.length - 1]); return; }
+      var best = from, bd = Infinity;
+      for (var j = from; j < coords.length; j++) { var d = km(s, { lon: coords[j][0], lat: coords[j][1] }); if (d < bd) { bd = d; best = j; } if (bd < 0.05 && d > 5) break; }
+      at.push(cum[best]); from = best;
+    });
+    road_cum = cum;
+    return at;
+  }
+  var road_cum = [];
+
+  /* Drag the blue route line onto another road: adds a through point where you let go. */
+  function setUpRoutePulling() {
+    var pulling = null, canvas = map.getCanvas();
+    map.on('mouseenter', 'route-hit', function () { if (!pulling) canvas.style.cursor = 'grab'; });
+    map.on('mouseleave', 'route-hit', function () { if (!pulling) canvas.style.cursor = ''; });
+    function start(e) {
+      if (!haveRoad() || (e.originalEvent.touches && e.originalEvent.touches.length > 1)) return;
+      e.preventDefault();
+      // Which gap between stops was grabbed: the nearest point of the line, then the stops around it.
+      var p = { lat: e.lngLat.lat, lon: e.lngLat.lng }, best = 0, bd = Infinity, c = road.coords;
+      for (var j = 0; j < c.length; j++) { var d = km(p, { lon: c[j][0], lat: c[j][1] }); if (d < bd) { bd = d; best = j; } }
+      var along = road_cum[best], after = 1;
+      while (after < trip.stops.length - 1 && road.at[after] <= along) after++;
+      pulling = { at: after, x: e.point.x, y: e.point.y, moved: false };
+      canvas.style.cursor = 'grabbing';
+    }
+    function move(e) {
+      if (!pulling) return;
+      if (Math.abs(e.point.x - pulling.x) + Math.abs(e.point.y - pulling.y) > 6) pulling.moved = true;
+      var a = trip.stops[pulling.at - 1], b = trip.stops[pulling.at], q = [e.lngLat.lng, e.lngLat.lat];
+      map.getSource('pull').setData({ type: 'FeatureCollection', features: [
+        { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], q, [b.lon, b.lat]] } },
+        { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: q } }] });
+    }
+    function end(e) {
+      if (!pulling) return;
+      var pl = pulling; pulling = null;
+      canvas.style.cursor = '';
+      map.getSource('pull').setData(emptyFC());
+      if (!pl.moved || !e.lngLat) return;
+      if (trip.stops.length >= OrbitTrip.MAX_STOPS) { toast('A trip can have up to ' + OrbitTrip.MAX_STOPS + ' points, through points included.'); return; }
+      var v = { lat: e.lngLat.lat, lon: e.lngLat.lng, name: 'Through point', via: true };
+      trip.stops.splice(pl.at, 0, v);
+      justPulled = Date.now();
+      changed(false);
+      nameVia(v);
+    }
+    map.on('mousedown', 'route-hit', start);
+    map.on('touchstart', 'route-hit', start);
+    map.on('mousemove', move); map.on('touchmove', move);
+    map.on('mouseup', end); map.on('touchend', end);
+  }
+  var justPulled = 0;
+  function nameVia(v) {
+    reverse({ lat: v.lat, lon: v.lon }).then(function (r) {
+      if (!r || !v.via) return;
+      v.name = ('Via ' + r.name.replace(/^Near /, '').replace(/^\d+[A-Za-z]?\s+/, '')).slice(0, 50);
+      changed(false);
+    });
   }
 
   var markers = [];
@@ -361,7 +504,7 @@
     var ol = $('stops'); ol.textContent = '';
     st.forEach(function (s, i) {
       var b = badgeFor(i, n);
-      var li = el('li'); li.draggable = true; li.dataset.i = i;
+      var li = el('li' , s.via ? 'via' : null); li.draggable = true; li.dataset.i = i;
       li.appendChild(el('span', 'grip', '⋮⋮')).setAttribute('aria-hidden', 'true');
       li.appendChild(el('span', 'badge ' + b.cls, b.text));
       var t = el('div', 't');
@@ -372,7 +515,11 @@
       name.onmousedown = function () { li.draggable = false; };
       name.addEventListener('blur', function () { li.draggable = true; });
       t.appendChild(name);
-      t.appendChild(el('div', 'd', i === 0 ? 'Start' : (fmtKm(km(st[i - 1], s) * ROAD_FACTOR) + ' from ' + badgeFor(i - 1, n).text + (i === n - 1 ? ' · destination' : ''))));
+      var pj = prevStop(i), legKm = haveRoad() ? road.at[i] - road.at[pj] : km(st[pj], s) * ROAD_FACTOR;
+      for (var q = pj + 1; !haveRoad() && q < i; q++) legKm = 0;   // (straight lines: measured below)
+      if (!haveRoad()) { legKm = 0; for (var q2 = pj + 1; q2 <= i; q2++) legKm += km(st[q2 - 1], st[q2]) * ROAD_FACTOR; }
+      t.appendChild(el('div', 'd', s.via ? 'Through point · drag it on the map, click it to remove' :
+        i === 0 ? 'Start' : ((haveRoad() ? '' : 'about ') + fmtKm(legKm) + ' from ' + badgeFor(pj, n).text + (i === n - 1 ? ' · destination' : ''))));
       t.onclick = function (e) { if (e.target !== name) map.easeTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 12) }); };
       li.appendChild(t);
       var btns = el('div', 'btns');
@@ -395,14 +542,24 @@
 
     // totals
     var total = 0; for (var i = 1; i < n; i++) total += km(st[i - 1], st[i]);
-    var road = total * ROAD_FACTOR;
+    var roadKm = total * ROAD_FACTOR, real = haveRoad();
+    var nStops = st.filter(function (s, k) { return k > 0 && k < n - 1 && !s.via; }).length;
+    var nVia = st.filter(function (s) { return s.via; }).length;
     var tot = $('totals');
     tot.hidden = n < 2;
     if (n >= 2) {
       tot.innerHTML = '';
-      var line = el('div'); line.appendChild(el('b', null, 'About ' + fmtKm(road))); line.appendChild(document.createTextNode(' · about ' + fmtTime(road / AVG_KMH) + ' of driving'));
+      var line = el('div');
+      if (real) { line.appendChild(el('b', null, fmtKm(road.km))); line.appendChild(document.createTextNode(' · ' + fmtTime(road.h) + ' of driving')); }
+      else { line.appendChild(el('b', null, 'About ' + fmtKm(roadKm))); line.appendChild(document.createTextNode(' · about ' + fmtTime(roadKm / AVG_KMH) + ' of driving')); }
       tot.appendChild(line);
-      tot.appendChild(el('span', 'est', (n - 2 > 0 ? (n - 2) + (n - 2 === 1 ? ' stop' : ' stops') + ' on the way · ' : '') + 'Estimate. Orbit GPS works out the exact route on your phone.'));
+      var bits = [];
+      if (nStops) bits.push(nStops + (nStops === 1 ? ' stop' : ' stops') + ' on the way');
+      if (nVia) bits.push(nVia + (nVia === 1 ? ' through point' : ' through points'));
+      bits.push(real ? 'Drag the blue line to take other roads.' :
+        roadState === 'busy' ? 'Finding the road route…' :
+        (roadState ? roadState + ' ' : '') + 'Straight lines; an estimate.');
+      tot.appendChild(el('span', 'est', bits.join(' · ')));
     }
 
     // buttons
@@ -414,15 +571,26 @@
 
     // map
     if (!mapReady) return;
-    map.getSource('route').setData({ type: 'FeatureCollection', features: n >= 2 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: st.map(function (s) { return [s.lon, s.lat]; }) } }] : [] });
+    map.getSource('route').setData({ type: 'FeatureCollection', features: n < 2 ? [] : haveRoad() ?
+      [{ type: 'Feature', properties: { est: false }, geometry: { type: 'LineString', coordinates: road.coords } }] :
+      [{ type: 'Feature', properties: { est: true }, geometry: { type: 'LineString', coordinates: st.map(function (s) { return [s.lon, s.lat]; }) } }] });
     markers.forEach(function (m) { m.remove(); }); markers = [];
     st.forEach(function (s, i) {
       var b = badgeFor(i, n), d = el('div', 'mk ' + b.cls, b.text);
-      d.title = s.name + ' (drag to move)';
+      d.title = s.via ? s.name + ' (drag to move, click to remove)' : s.name + ' (drag to move)';
       var m = new maplibregl.Marker({ element: d, draggable: true }).setLngLat([s.lon, s.lat]).addTo(map);
-      d.addEventListener('click', function (e) { e.stopPropagation(); });
+      var dragged = false;
+      m.on('dragstart', function () { dragged = true; });
+      d.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (s.via && !dragged && Date.now() - justPulled > 400) { removeStop(trip.stops.indexOf(s)); return; }
+        dragged = false;
+      });
       m.on('dragend', function () {
-        var ll = m.getLngLat(); s.lat = ll.lat; s.lon = ll.lng; s.name = 'Moved pin';
+        var ll = m.getLngLat(); s.lat = ll.lat; s.lon = ll.lng;
+        setTimeout(function () { dragged = false; }, 300);
+        if (s.via) { changed(false); nameVia(s); return; }
+        s.name = 'Moved pin';
         changed(false);
         reverse({ lat: s.lat, lon: s.lon }).then(function (r) { if (r && s.name === 'Moved pin') { s.name = r.name; changed(false); } });
       });
@@ -749,6 +917,8 @@
     }
     return best;
   }
+  /** At most ~800 points of a long route line (for measuring how far places are off it). */
+  function thin(c) { var k = Math.ceil(c.length / 800); if (k <= 1) return c; var o = []; for (var i = 0; i < c.length; i += k) o.push(c[i]); o.push(c[c.length - 1]); return o; }
   function circle(c, r) {
     var pts = [];
     for (var i = 0; i <= 64; i++) {
@@ -774,6 +944,7 @@
     if (mode === 'trip') {
       box = [180, 90, -180, -90];
       stops.forEach(function (s) { box[0] = Math.min(box[0], s.lon); box[1] = Math.min(box[1], s.lat); box[2] = Math.max(box[2], s.lon); box[3] = Math.max(box[3], s.lat); });
+      if (haveRoad()) road.coords.forEach(function (c) { box[0] = Math.min(box[0], c[0]); box[1] = Math.min(box[1], c[1]); box[2] = Math.max(box[2], c[0]); box[3] = Math.max(box[3], c[1]); });
       var dLon = R / (111.32 * Math.cos(Math.max(Math.abs(box[1]), Math.abs(box[3])) * Math.PI / 180));
       box = [box[0] - dLon, box[1] - dLat, box[2] + dLon, box[3] + dLat];
     } else {
@@ -784,8 +955,10 @@
 
     var ids = regions.filter(function (r) { return overlaps(r.bbox, box); }).map(function (r) { return r.id; });
     function inBox(p) { return p.lon >= box[0] && p.lon <= box[2] && p.lat >= box[1] && p.lat <= box[3]; }
+    var linePts = haveRoad() ? thin(road.coords).map(function (c) { return { lon: c[0], lat: c[1] }; }) : stops;
+    var alongFactor = haveRoad() ? 1 : ROAD_FACTOR;
     function measure(it) {
-      if (mode === 'trip') { var a = alongTrip(it, stops); it.off = a.off; it.along = a.along; return a.off <= R; }
+      if (mode === 'trip') { var a = alongTrip(it, linePts); it.off = a.off; it.along = a.along; return a.off <= R; }
       it.dist = km(center, it); return it.dist <= R;
     }
 
@@ -844,7 +1017,7 @@
         var li = el('li');
         li.appendChild(el('span', 'num' + (it.warn ? ' warn' : ''), String(i + 1)));
         var t = el('div', 't'); t.appendChild(el('div', 'n', it.name));
-        var where_ = mode === 'trip' ? fmtKm(it.along * ROAD_FACTOR) + ' along · ' + (it.off < 0.5 ? 'on the way' : fmtKm(it.off) + ' off the way') : fmtKm(it.dist);
+        var where_ = mode === 'trip' ? fmtKm(it.along * alongFactor) + ' along · ' + (it.off < 0.5 ? 'on the way' : fmtKm(it.off) + ' off the way') : fmtKm(it.dist);
         t.appendChild(el('div', 'd', [where_, it.detail].filter(Boolean).join(' · ')));
         li.appendChild(t);
         var add = el('button', 'add', '+ Add'); add.title = 'Add to trip';
@@ -888,7 +1061,7 @@
   };
 
   $('gpx').onclick = function () {
-    var blob = new Blob([OrbitTrip.gpx(trip)], { type: 'application/gpx+xml' });
+    var blob = new Blob([OrbitTrip.gpx(trip, haveRoad() ? road.coords : null)], { type: 'application/gpx+xml' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = (trip.name || 'orbit-trip').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.gpx';
@@ -947,7 +1120,7 @@
   /* Opening the planner with a trip link (e.g. "Edit on a computer" from the phone page). */
   var incoming = OrbitTrip.fromLocation(location);
   if (incoming) {
-    try { var t = OrbitTrip.decode(incoming); trip = { name: t.name, stops: t.stops }; savedId = null; store('orbit-plan-draft', trip); history.replaceState(null, '', location.pathname + location.search); }
+    try { var t = OrbitTrip.decode(incoming); trip = { name: t.name, stops: t.stops }; savedId = null; planRoad(); store('orbit-plan-draft', trip); history.replaceState(null, '', location.pathname + location.search); }
     catch (e) { setTimeout(function () { toast(e.message); }, 300); }
   }
 

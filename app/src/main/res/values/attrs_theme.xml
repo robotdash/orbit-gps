@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colour slots for Orbit's colour themes (Midnight, Forest, Sunset, Graphite): see themes.xml. -->
+<resources>
+    <attr name="orbitBrand" format="color" />       <!-- round map buttons, Go -->
+    <attr name="orbitAccent" format="color" />      <!-- headings, distances, highlights -->
+    <attr name="orbitPanel" format="color" />       <!-- see-through panels over the map -->
+    <attr name="orbitSearch" format="color" />      <!-- Where to? bar, search screen, big menus -->
+    <attr name="orbitTile" format="color" />        <!-- big menu tiles and place-type tiles -->
+    <attr name="orbitTileEdge" format="color" />
+    <attr name="orbitTileHot" format="color" />     <!-- a shortcut slot while dragging over it -->
+    <attr name="orbitBanner" format="color" />      <!-- turn banner while navigating -->
+    <attr name="orbitBannerDark" format="color" />  <!-- bottom bar while navigating -->
+    <attr name="orbitSubtext" format="color" />
+</resources>

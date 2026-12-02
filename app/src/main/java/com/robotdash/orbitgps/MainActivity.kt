@@ -168,6 +168,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(Settings(applicationContext).colors.style)   // colour theme: before any view is made
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
         setContentView(R.layout.activity_main)
@@ -788,7 +789,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         if (list.childCount == 0) {
             list.addView(TextView(this).apply {
                 text = getString(R.string.saved_empty)
-                setTextColor(ContextCompat.getColor(context, R.color.panel_subtext))
+                setTextColor(context.themeColor(R.attr.orbitSubtext))
                 textSize = 15f
                 val pad = (20 * resources.displayMetrics.density).toInt()
                 setPadding(pad, pad / 3, pad, pad / 2)
@@ -829,8 +830,8 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
             v.findViewById<TextView>(R.id.catLabel).text = t.label
             fun outline(hot: Boolean) {
                 v.background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = 16 * d; setColor(if (hot) 0xFF1F4E6B.toInt() else 0xFF1B2A4A.toInt())
-                    setStroke(((if (hot) 4 else 2) * d).toInt(), 0xFF2FD0FF.toInt())
+                    cornerRadius = 16 * d; setColor(themeColor(if (hot) R.attr.orbitTileHot else R.attr.orbitTile))
+                    setStroke(((if (hot) 4 else 2) * d).toInt(), themeColor(R.attr.orbitAccent))
                 }
             }
             outline(false)
@@ -950,7 +951,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
             val name = v.findViewById<TextView>(R.id.placeName)
             name.text = r.name
             name.textSize = if (r.header) 14f else 18f
-            name.setTextColor(if (r.header) ContextCompat.getColor(context, R.color.accent) else 0xFFFFFFFF.toInt())
+            name.setTextColor(if (r.header) context.themeColor(R.attr.orbitAccent) else 0xFFFFFFFF.toInt())
             val detail = v.findViewById<TextView>(R.id.placeDetail)
             detail.text = r.detail
             detail.visibility = if (r.detail.isBlank()) View.GONE else View.VISIBLE
@@ -1396,6 +1397,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
             add(getString(R.string.menu_find) to { openSearch() })
             add(getString(R.string.menu_style) to { chooseMapStyle() })
             add(getString(R.string.menu_marker) to { chooseMarker() })
+            add(getString(R.string.menu_theme) to { chooseTheme() })
             add(getString(R.string.menu_maps) to { regionMenu() })
             add(getString(if (core.settings.rvMode) R.string.menu_rv_on else R.string.menu_rv_off) to { toggleRvMode() })
             add(getString(R.string.menu_report) to { here()?.let { reportSpot(it) } })
@@ -1436,6 +1438,21 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         ), message = getString(R.string.stop_passed_ask), cancelLabel = null) { which ->
             goBackDialog = null
             if (which == 0) core.goBackToPassedStop() else core.dismissPassedStop()
+        }
+    }
+
+    private fun chooseTheme() {
+        val all = Settings.Colors.entries
+        val labels = mapOf(Settings.Colors.MIDNIGHT to R.string.theme_midnight, Settings.Colors.FOREST to R.string.theme_forest,
+            Settings.Colors.SUNSET to R.string.theme_sunset, Settings.Colors.GRAPHITE to R.string.theme_graphite)
+        val icons = mapOf(Settings.Colors.MIDNIGHT to "🌌", Settings.Colors.FOREST to "🌲", Settings.Colors.SUNSET to "🌅", Settings.Colors.GRAPHITE to "🌑")
+        BigMenu.show(this, getString(R.string.theme_title), all.map {
+            BigMenu.Choice(getString(labels.getValue(it)), icons.getValue(it), selected = it == core.settings.colors)
+        }) { i ->
+            if (all[i] != core.settings.colors) {
+                core.settings.colors = all[i]
+                recreate()   // redraw every panel in the new colours (navigation keeps going in NavCore)
+            }
         }
     }
 

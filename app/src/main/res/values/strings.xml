@@ -182,6 +182,12 @@
     <string name="menu_about">ℹ️   About Orbit GPS</string>
     <string name="menu_style">🎨   Map style</string>
     <string name="menu_marker">🚗   Your marker on the map</string>
+    <string name="menu_theme">🌈   Colour theme</string>
+    <string name="theme_title">Colour theme</string>
+    <string name="theme_midnight">Midnight (navy and blue)</string>
+    <string name="theme_forest">Forest (green and mint)</string>
+    <string name="theme_sunset">Sunset (plum and orange)</string>
+    <string name="theme_graphite">Graphite (black and cyan)</string>
     <string name="marker_title">What shows where you are</string>
     <string name="marker_arrow">Arrow</string>
     <string name="marker_car">Car</string>

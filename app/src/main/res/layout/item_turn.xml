@@ -10,8 +10,8 @@
         <TextView android:id="@+id/turnRowText" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#FFFFFF" android:textSize="17sp" android:maxLines="2" android:ellipsize="end" />
         <TextView android:id="@+id/turnRowSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/panel_subtext" android:textSize="13sp" />
+            android:textColor="?attr/orbitSubtext" android:textSize="13sp" />
     </LinearLayout>
     <TextView android:id="@+id/turnRowDist" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginStart="10dp" android:textColor="@color/accent" android:textSize="16sp" android:textStyle="bold" />
+        android:layout_marginStart="10dp" android:textColor="?attr/orbitAccent" android:textSize="16sp" android:textStyle="bold" />
 </LinearLayout>

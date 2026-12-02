@@ -31,11 +31,15 @@ object BigMenu {
         val danger: Boolean = false,
     )
 
-    private const val PANEL = 0xFF0C1430.toInt()
-    private const val TILE = 0xFF1B2A4A.toInt()
+    // Panel, tile, accent and grey text follow the colour theme of the screen that opened the menu.
+    private var themed = java.lang.ref.WeakReference<android.content.Context>(null)
+    private fun col(attr: Int, fallback: Int) = themed.get()?.themeColor(attr) ?: fallback
+    private val PANEL get() = col(R.attr.orbitSearch, 0xFF0C1430.toInt())
+    private val TILE get() = col(R.attr.orbitTile, 0xFF1B2A4A.toInt())
+    private val ACCENT get() = col(R.attr.orbitAccent, 0xFF2FD0FF.toInt())
+    private val SUBTEXT get() = col(R.attr.orbitSubtext, 0xFFB8C4D6.toInt())
     private const val TILE_DANGER = 0xFF7A1F27.toInt()
-    private const val ACCENT = 0xFF2FD0FF.toInt()
-    private const val SUBTEXT = 0xFFB8C4D6.toInt()
+
 
     /**
      * Show [choices] under [title]. [onPick] gets the index of the tile tapped.
@@ -50,6 +54,7 @@ object BigMenu {
         onCancel: () -> Unit = {},
         onPick: (Int) -> Unit,
     ): AlertDialog {
+        themed = java.lang.ref.WeakReference(a)
         val d = a.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
 
@@ -151,6 +156,7 @@ object BigMenu {
         input: android.widget.EditText? = null,
         onAction: (BooleanArray) -> Unit,
     ): AlertDialog {
+        themed = java.lang.ref.WeakReference(a)
         val d = a.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val state = BooleanArray(items.size) { items[it].checked }
@@ -195,7 +201,7 @@ object BigMenu {
         if (input != null) {
             input.setTextColor(Color.WHITE); input.setHintTextColor(SUBTEXT)
             input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
-            input.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(0xFF0A1128.toInt()); setStroke(dp(2), SUBTEXT) }
+            input.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(PANEL); setStroke(dp(2), SUBTEXT) }
             input.setPadding(dp(16), dp(14), dp(16), dp(14))
             input.minHeight = dp(76)
             col.addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

@@ -1,7 +1,17 @@
 <resources>
     <style name="Theme.OrbitGPS" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/brand</item>
-        <item name="colorPrimaryContainer">@color/brand</item>
+        <item name="colorPrimary">?attr/orbitBrand</item>
+        <item name="colorPrimaryContainer">?attr/orbitBrand</item>
+        <item name="orbitBrand">#1E6FD9</item>
+        <item name="orbitAccent">#2FD0FF</item>
+        <item name="orbitPanel">#E6111822</item>
+        <item name="orbitSearch">#FF0C1430</item>
+        <item name="orbitTile">#1B2A4A</item>
+        <item name="orbitTileEdge">#2A3F77</item>
+        <item name="orbitTileHot">#1F4E6B</item>
+        <item name="orbitBanner">#F01565C0</item>
+        <item name="orbitBannerDark">#F0111822</item>
+        <item name="orbitSubtext">#B8C4D6</item>
         <item name="colorOnPrimaryContainer">#FFFFFF</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
@@ -10,7 +20,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">16dp</item>
         <item name="android:layout_marginBottom">4dp</item>
-        <item name="android:textColor">@color/brand</item>
+        <item name="android:textColor">?attr/orbitBrand</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
     </style>
@@ -21,10 +31,47 @@
         <item name="android:paddingEnd">20dp</item>
         <item name="android:layout_marginTop">20dp</item>
         <item name="android:layout_marginBottom">6dp</item>
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">?attr/orbitAccent</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.06</item>
+    </style>
+    <!-- Colour themes (Settings.theme); Midnight is the base theme above. -->
+    <style name="Theme.OrbitGPS.Forest" parent="Theme.OrbitGPS">
+        <item name="orbitBrand">#2E8B57</item>
+        <item name="orbitAccent">#6EE7B7</item>
+        <item name="orbitPanel">#E60F1C16</item>
+        <item name="orbitSearch">#FF0B1712</item>
+        <item name="orbitTile">#173628</item>
+        <item name="orbitTileEdge">#2A5A40</item>
+        <item name="orbitTileHot">#1E5A44</item>
+        <item name="orbitBanner">#F01B7A4A</item>
+        <item name="orbitBannerDark">#F00F1C16</item>
+        <item name="orbitSubtext">#B6D2C2</item>
+    </style>
+    <style name="Theme.OrbitGPS.Sunset" parent="Theme.OrbitGPS">
+        <item name="orbitBrand">#E8590C</item>
+        <item name="orbitAccent">#FFB347</item>
+        <item name="orbitPanel">#E61E121D</item>
+        <item name="orbitSearch">#FF1A0E19</item>
+        <item name="orbitTile">#3A1F33</item>
+        <item name="orbitTileEdge">#5E3150</item>
+        <item name="orbitTileHot">#5A2E3E</item>
+        <item name="orbitBanner">#F0C2410C</item>
+        <item name="orbitBannerDark">#F01E121D</item>
+        <item name="orbitSubtext">#E2C6CB</item>
+    </style>
+    <style name="Theme.OrbitGPS.Graphite" parent="Theme.OrbitGPS">
+        <item name="orbitBrand">#3A4452</item>
+        <item name="orbitAccent">#22D3EE</item>
+        <item name="orbitPanel">#E6121315</item>
+        <item name="orbitSearch">#FF0F1012</item>
+        <item name="orbitTile">#24272C</item>
+        <item name="orbitTileEdge">#3A3E45</item>
+        <item name="orbitTileHot">#1E3E47</item>
+        <item name="orbitBanner">#F02A2F36</item>
+        <item name="orbitBannerDark">#F0121315</item>
+        <item name="orbitSubtext">#B4B9C0</item>
     </style>
 </resources>

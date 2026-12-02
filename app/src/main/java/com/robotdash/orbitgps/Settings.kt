@@ -55,6 +55,16 @@ class Settings(ctx: Context) {
         get() = p.getBoolean("view3d", true)
         set(v) = p.edit().putBoolean("view3d", v).apply()
 
+    /** Colours of Orbit's own panels, buttons and banner (the map has its own Map style). */
+    var colors: Colors
+        get() = runCatching { Colors.valueOf(p.getString("colors", "MIDNIGHT")!!) }.getOrDefault(Colors.MIDNIGHT)
+        set(v) = p.edit().putString("colors", v.name).apply()
+
+    enum class Colors(val style: Int) {
+        MIDNIGHT(R.style.Theme_OrbitGPS), FOREST(R.style.Theme_OrbitGPS_Forest),
+        SUNSET(R.style.Theme_OrbitGPS_Sunset), GRAPHITE(R.style.Theme_OrbitGPS_Graphite)
+    }
+
     /** What marks your position on the map (phone and car screen). */
     var marker: Marker
         get() = runCatching { Marker.valueOf(p.getString("marker", "ARROW")!!) }.getOrDefault(Marker.ARROW)

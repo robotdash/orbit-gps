@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your trip · Orbit GPS</title>
+<style>
+  :root { --navy: #0d1b2a; --cyan: #22d3ee; --ink: #17202a; --ink-3: #6b7785; --line: #e2e6ea; --soft: #f4f6f8; --start: #16a34a; --stop: #f08c00; --end: #dc2f45; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--soft); }
+  header { background: var(--navy); color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; }
+  header a { color: #fff; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+  .ring { width: 20px; height: 20px; border: 2.5px solid var(--cyan); border-radius: 50%; position: relative; transform: rotate(-20deg) scaleY(.75); }
+  .ring::after { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); top: -4px; left: 5px; }
+  main { max-width: 520px; margin: 0 auto; padding: 18px 16px 40px; }
+  .card { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 1px 3px rgba(13,27,42,.08); }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sum { color: var(--ink-3); margin: 0 0 14px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  .b { flex: none; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; background: var(--stop); }
+  .b.s { background: var(--start); } .b.e { background: var(--end); }
+  .n { font-weight: 600; } .d { font-size: 13px; color: var(--ink-3); }
+  .go { display: block; width: 100%; margin-top: 18px; padding: 18px; border: 0; border-radius: 14px; background: var(--navy); color: #fff; font-size: 19px; font-weight: 700; text-align: center; text-decoration: none; }
+  .go:active { transform: scale(.99); }
+  .more { display: flex; gap: 10px; margin-top: 12px; }
+  .more a { flex: 1; text-align: center; padding: 12px; border: 1px solid #cfd6dd; background: #fff; border-radius: 12px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .note { font-size: 14px; color: var(--ink-3); line-height: 1.5; margin-top: 18px; }
+  .note a { color: #0e7490; }
+  .err { background: #fff4e5; border-radius: 12px; padding: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><a href="/"><span class="ring" aria-hidden="true"></span>Orbit GPS</a></header>
+<main>
+  <div class="card" id="card" hidden>
+    <h1 id="name">Your trip</h1>
+    <p class="sum" id="sum"></p>
+    <ol id="stops"></ol>
+    <a id="open" class="go" href="#">Open in Orbit GPS</a>
+    <div class="more">
+      <a id="gpx" href="#" download="orbit-trip.gpx">GPX file</a>
+      <a id="edit" href="#">Edit in planner</a>
+    </div>
+    <p class="note" id="android">Orbit GPS 3.11 or newer opens this trip with your stops ready. Don’t have it? The button takes you to Google Play.</p>
+    <p class="note" id="desktop" hidden>Orbit GPS is an Android app. Open this page on your Android phone, or use <b>Edit in planner</b> to change the trip here.</p>
+  </div>
+  <div class="card err" id="bad" hidden>
+    <h1>This trip link doesn’t work</h1>
+    <p id="badMsg">It may have been cut off when it was copied. Try sending it again from the <a href="/plan/">trip planner</a>.</p>
+  </div>
+</main>
+<script src="/plan/trip-codec.js"></script>
+<script>
+(function () {
+  var PKG = 'com.robotdash.orbitgps';
+  var PLAY = 'https://play.google.com/store/apps/details?id=' + PKG;
+  var payload = OrbitTrip.fromLocation(location), trip;
+  try { trip = OrbitTrip.decode(payload); }
+  catch (e) {
+    document.getElementById('bad').hidden = false;
+    if (payload) document.getElementById('badMsg').insertAdjacentText('afterbegin', e.message + ' ');
+    return;
+  }
+  function km(a, b) {
+    var r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  var n = trip.stops.length, total = 0;
+  for (var i = 1; i < n; i++) total += km(trip.stops[i - 1], trip.stops[i]);
+  var last = trip.stops[n - 1];
+  document.title = (trip.name || 'Trip to ' + last.name) + ' · Orbit GPS';
+  document.getElementById('name').textContent = trip.name || (n > 1 ? 'Trip to ' + last.name : last.name);
+  document.getElementById('sum').textContent = n === 1 ? 'One place' :
+    n + ' places · about ' + Math.round(total * 1.3).toLocaleString() + ' km by road';
+  var ol = document.getElementById('stops');
+  trip.stops.forEach(function (s, i) {
+    var li = document.createElement('li');
+    var b = document.createElement('span');
+    b.className = 'b' + (n > 1 && i === 0 ? ' s' : i === n - 1 ? ' e' : '');
+    b.textContent = n > 1 && i === 0 ? 'A' : i === n - 1 ? 'B' : String(i);
+    var t = document.createElement('div');
+    var nm = document.createElement('div'); nm.className = 'n'; nm.textContent = s.name || 'Stop';
+    var d = document.createElement('div'); d.className = 'd';
+    d.textContent = n > 1 && i === 0 ? 'Start · you can also start from where you are' : i === n - 1 ? 'Destination' : 'Stop';
+    t.appendChild(nm); t.appendChild(d); li.appendChild(b); li.appendChild(t); ol.appendChild(li);
+  });
+
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  var open = document.getElementById('open');
+  open.href = 'intent://trip?d=' + payload + '#Intent;scheme=orbitgps;package=' + PKG +
+    ';S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end';
+  if (!isAndroid) { open.hidden = true; document.getElementById('android').hidden = true; document.getElementById('desktop').hidden = false; }
+
+  var blob = new Blob([OrbitTrip.gpx(trip)], { type: 'application/gpx+xml' });
+  var g = document.getElementById('gpx');
+  g.href = URL.createObjectURL(blob);
+  g.download = (trip.name || 'orbit-trip').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.gpx';
+  document.getElementById('edit').href = '/plan/#d=' + payload;
+  document.getElementById('card').hidden = false;
+})();
+</script>
+</body>
+</html>

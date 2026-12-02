@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip planner · Orbit GPS</title>
+<meta name="description" content="Plan a road trip on a big screen, then send it to Orbit GPS on your phone with a QR code. Free, no account.">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="plan.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel" aria-label="Trip">
+    <header class="brand">
+      <a href="/" class="logo" title="orbitgps.ca"><span class="ring" aria-hidden="true"></span>Orbit GPS</a>
+      <span class="sub">Trip planner</span>
+    </header>
+
+    <div class="scroll">
+      <label class="tripname">
+        <span class="sr">Trip name</span>
+        <input id="tripName" type="text" maxlength="60" placeholder="Name this trip (optional)" autocomplete="off">
+      </label>
+
+      <div class="search">
+        <label for="q" class="sr">Search for a place or address</label>
+        <input id="q" type="search" placeholder="Search a place, address or GPS coordinates" autocomplete="off" spellcheck="false">
+        <ul id="qResults" class="results" role="listbox" hidden></ul>
+      </div>
+
+      <div id="cats" class="cats" aria-label="Find nearby"></div>
+      <div id="where" class="where">
+        <span class="lbl">Look</span>
+        <div class="seg" role="group" aria-label="Where to look">
+          <button type="button" data-mode="center">Around the map’s middle</button>
+          <button type="button" data-mode="trip">Along my trip</button>
+        </div>
+        <label class="km">within
+          <select id="whereKm">
+            <option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option>
+            <option value="50">50 km</option><option value="100">100 km</option>
+          </select>
+          <span id="whereKmLabel">of the middle</span>
+        </label>
+      </div>
+
+      <section id="found" hidden>
+        <div class="sechead">
+          <h2 id="foundTitle">Results</h2>
+          <button id="foundClose" class="icon" aria-label="Close results">✕</button>
+        </div>
+        <p id="foundNote" class="note"></p>
+        <ol id="foundList" class="plist"></ol>
+      </section>
+
+      <section id="stopsSec">
+        <div class="sechead">
+          <h2>Stops</h2>
+          <button id="myLoc" class="link" title="Start from where you are now">⌖ Start from my location</button>
+        </div>
+        <ol id="stops" class="stops"></ol>
+        <p id="stopsEmpty" class="empty">Search above, pick a place type, or click the map to add your start, stops and destination.</p>
+        <div id="totals" class="totals" hidden></div>
+      </section>
+
+      <div class="actions">
+        <button id="send" class="primary" disabled>Send to phone</button>
+        <button id="save" disabled>Save</button>
+        <button id="gpx" disabled title="Download a GPX file">GPX</button>
+        <button id="clear" disabled>New trip</button>
+      </div>
+
+      <section id="savedSec" hidden>
+        <div class="sechead"><h2>Your saved trips</h2></div>
+        <ul id="saved" class="saved"></ul>
+        <p class="note">Saved in this browser only.</p>
+      </section>
+
+      <footer class="foot">
+        <p>The line on the map joins your stops in order. Distances and times are estimates; your phone works out the exact route when you open the trip.</p>
+        <p>Search by <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> and the <a href="https://www2.gov.bc.ca/gov/content/data/geographic-data-services/location-services/geocoder" target="_blank" rel="noopener">BC Address Geocoder</a>. Places from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a> and Orbit GPS spot reports.</p>
+      </footer>
+    </div>
+  </aside>
+
+  <main id="mapWrap">
+    <div id="map" aria-label="Map"></div>
+    <div id="mapMsg" class="mapmsg" hidden></div>
+  </main>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button id="modalClose" class="icon close" aria-label="Close">✕</button>
+    <h2 id="modalTitle">Send to your phone</h2>
+    <p class="lead">Point your phone's camera at the code. Orbit GPS opens with your stops ready to go.</p>
+    <div id="qr" class="qr"></div>
+    <div class="linkrow">
+      <input id="tripLink" type="text" readonly aria-label="Trip link">
+      <button id="copyLink">Copy link</button>
+    </div>
+    <p class="note">You can also email or text the link to yourself and tap it on the phone. Orbit GPS 3.11 or newer is needed.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/pmtiles.js"></script>
+<script src="lib/basemaps.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="trip-codec.js"></script>
+<script src="plan.js"></script>
+</body>
+</html>

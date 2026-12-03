@@ -668,9 +668,15 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
     /** Any finger on the screen pauses the follow camera, so the tap is handled straight away. */
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         when (ev.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> pacer.touchDown()
-            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+            android.view.MotionEvent.ACTION_DOWN -> { pacer.touchDown(); pausedThisTouch = false }
+            android.view.MotionEvent.ACTION_UP -> pacer.touchUp(android.os.SystemClock.uptimeMillis())
+            android.view.MotionEvent.ACTION_CANCEL -> {
                 pacer.touchUp(android.os.SystemClock.uptimeMillis())
+                // The system took the gesture away (pulling down the notification shade from the
+                // top of the map): it wasn't the driver panning the map, so keep following.
+                // (Dec 2: the shade pull paused the camera and the car drove off the screen.)
+                if (pausedThisTouch) follow()
+            }
         }
         return super.dispatchTouchEvent(ev)
     }
@@ -709,11 +715,18 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         carArrow.rotationX = m.cameraPosition.tilt.toFloat() * 0.6f
     }
 
+    /** The follow camera was paused by the finger currently on the screen. */
+    private var pausedThisTouch = false
+
     private fun pauseFollow() {
+        pausedThisTouch = true
         following = false
         recenterBtn.visibility = View.VISIBLE
         main.removeCallbacks(resumeFollow)
-        if (core.mode != NavCore.Mode.PREVIEW && core.demoFrom == null) main.postDelayed(resumeFollow, RESUME_FOLLOW_MS)
+        // Snaps back after 15 s, except in a route preview, or while picking where a demo drive
+        // goes (once driving, a demo snaps back too: before 4.7 it never did).
+        val picking = core.demoFrom != null && core.mode != NavCore.Mode.NAVIGATING
+        if (core.mode != NavCore.Mode.PREVIEW && !picking) main.postDelayed(resumeFollow, RESUME_FOLLOW_MS)
     }
 
     private fun follow() {
@@ -2325,7 +2338,8 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         if (!smoother.hasFix) core.lastShown?.let {
             smoother.onFix(Pt(it.latitude, it.longitude), it.bearing.toDouble(), 0.0, nowMs())
         }
-        startFrameLoop()
+        // Coming back to the app mid-drive: show the car, wherever the map was left.
+        if (core.mode == NavCore.Mode.NAVIGATING) follow() else startFrameLoop()
         render()
         installHandled = false
         main.removeCallbacks(downloadTick); main.post(downloadTick)

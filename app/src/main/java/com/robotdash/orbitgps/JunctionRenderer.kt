@@ -267,10 +267,13 @@ object JunctionRenderer {
             routeArrow(branch[take.first()]!!, branch[take.last() + 1]!!, from = 0f)
 
             if (hasLanes) {
+                // The other lanes get a faint arrow that follows the lane's own curve. Painted turn
+                // arrows (slight left…) stuck out of narrow curving lanes at forks (Dec 2, Port Mann);
+                // here the road itself already shows where each lane goes.
                 for (i in 0 until n) {
                     if (i in take) continue
                     val (a, b) = if (i in branchLaneIdx) branch[i]!! to branch[i + 1]!! else main[i]!! to main[i + 1]!!
-                    laneArrowBetween(a, b, lanes[i])
+                    routeArrow(a, b, from = 0.02f, to = 0.4f, fill = if (lanes[i].valid) 0xCCFFFFFF.toInt() else 0x80FFFFFF.toInt(), outline = null)
                 }
             }
             j.sign?.let { drawSign(it, dir) }
@@ -282,12 +285,12 @@ object JunctionRenderer {
          * [from] (0..1 up the edges): 0 starts flush with the bottom of the picture;
          * more leaves room for lane arrows painted there.
          */
-        fun routeArrow(a: Edge, b: Edge, from: Float = 0f) {
+        fun routeArrow(a: Edge, b: Edge, from: Float = 0f, to: Float = 0.78f, fill: Int = ROUTE_ARROW, outline: Int? = 0xFF2A1300.toInt()) {
             // A slim arrow down the middle of the lane(s): a narrow shaft that thins with
             // distance and a pointed head, outlined so it never reads as another road.
             val n = min(a.pts.size, b.pts.size) - 1
             val start = (n * from).toInt()
-            val tip = (n * 0.78f).toInt()
+            val tip = (n * to).toInt()
             val mid = (start..tip).map { k ->
                 val p = a.pts[k]; val q = b.pts[k]
                 PointF((p.x + q.x) / 2, (p.y + q.y) / 2)
@@ -317,8 +320,8 @@ object JunctionRenderer {
             for (i in baseIdx downTo 0) side(i, half(i), -1).let { path.lineTo(it.x, it.y) }
             path.close()
             // Orange stands out against every lane, grass and road colour, day and night.
-            c.drawPath(path, paint(0xFF2A1300.toInt(), Paint.Style.STROKE, 1.6f * u))
-            c.drawPath(path, paint(ROUTE_ARROW))
+            if (outline != null) c.drawPath(path, paint(outline, Paint.Style.STROKE, 1.6f * u))
+            c.drawPath(path, paint(fill))
         }
 
         /** How many lanes (counted from the branch side) go the branch way. */

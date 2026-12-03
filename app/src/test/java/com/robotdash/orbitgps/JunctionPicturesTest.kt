@@ -57,6 +57,13 @@ class JunctionPicturesTest {
             "exit_left_3lanes" to Junction(JunctionKind.HIGHWAY_EXIT, Side.LEFT, listOf(
                 LaneInfo(listOf("slight left"), true), LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight"), false)),
                 Sign(emptyList(), listOf("Airport"), null), "Airport"),
+            // Dec 2, Port Mann: forks whose other lane's "slight left/right" arrow stuck out of the lane.
+            "fork_right_portmann" to Junction(JunctionKind.FORK, Side.RIGHT, listOf(
+                LaneInfo(listOf("slight left"), false), LaneInfo(listOf("slight left", "slight right"), true), LaneInfo(listOf("slight right"), true)),
+                Sign(listOf("7 East"), listOf("United Boulevard", "Coquitlam"), null), "7 East"),
+            "fork_left_capehorn" to Junction(JunctionKind.FORK, Side.LEFT, listOf(
+                LaneInfo(listOf("slight left"), true), LaneInfo(listOf("slight right"), false)),
+                Sign(listOf("7 East"), listOf("United Boulevard North"), null), "7 East"),
             "fork_left_day" to Junction(JunctionKind.FORK, Side.LEFT, null, Sign(emptyList(), listOf("Prince Rupert"), null), "YH 16"),
         )
         for ((name, j) in cases) for (night in listOf(false, true)) {

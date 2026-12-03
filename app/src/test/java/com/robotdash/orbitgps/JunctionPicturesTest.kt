@@ -50,6 +50,13 @@ class JunctionPicturesTest {
             "exit92_2lanes" to Junction(JunctionKind.HIGHWAY_EXIT, Side.RIGHT, listOf(
                 LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight", "slight right"), true)),
                 Sign(listOf("11"), listOf("Mission", "USA Border"), "92"), "11"),
+            // Dec 2, Hwy 1 exit 61 (Langley): three through lanes whose arrows pointed straight up out of the lanes.
+            "exit61_4lanes" to Junction(JunctionKind.HIGHWAY_EXIT, Side.RIGHT, listOf(
+                LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight"), false),
+                LaneInfo(listOf("slight right"), true)), Sign(emptyList(), listOf("216 Street"), "61"), "216 Street"),
+            "exit_left_3lanes" to Junction(JunctionKind.HIGHWAY_EXIT, Side.LEFT, listOf(
+                LaneInfo(listOf("slight left"), true), LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight"), false)),
+                Sign(emptyList(), listOf("Airport"), null), "Airport"),
             "fork_left_day" to Junction(JunctionKind.FORK, Side.LEFT, null, Sign(emptyList(), listOf("Prince Rupert"), null), "YH 16"),
         )
         for ((name, j) in cases) for (night in listOf(false, true)) {
@@ -70,5 +77,11 @@ class JunctionPicturesTest {
         File("build/junctions/banner_lanes.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         val px = IntArray(bmp.width * bmp.height).also { bmp.getPixels(it, 0, bmp.width, 0, 0, bmp.width, bmp.height) }
         assertTrue("arrows drawn", px.count { it == 0xFFFFFFFF.toInt() } > 50)
+    }
+
+    @Test fun townLanePictureDraws() {
+        render("town_4lanes", Junction(JunctionKind.LANE_TURN, Side.LEFT, listOf(
+            LaneInfo(listOf("left"), true), LaneInfo(listOf("straight"), false), LaneInfo(listOf("straight"), false),
+            LaneInfo(listOf("straight", "right"), false)), null, "Lakelse Avenue"), false)
     }
 }

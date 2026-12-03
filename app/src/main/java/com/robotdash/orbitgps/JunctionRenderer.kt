@@ -269,7 +269,8 @@ object JunctionRenderer {
             if (hasLanes) {
                 for (i in 0 until n) {
                     if (i in take) continue
-                    laneArrow((bottomX(i, n) + bottomX(i + 1, n)) / 2, H - 10 * u, lanes[i], bottomX(1, n) - bottomX(0, n))
+                    val (a, b) = if (i in branchLaneIdx) branch[i]!! to branch[i + 1]!! else main[i]!! to main[i + 1]!!
+                    laneArrowBetween(a, b, lanes[i])
                 }
             }
             j.sign?.let { drawSign(it, dir) }
@@ -427,9 +428,7 @@ object JunctionRenderer {
                 c.drawPath(edgePath(edges[i]), if (same) dashed else solid)
             }
             c.drawLine(edges[0].pts.last().x, farY + 2 * u, edges[n].pts.last().x, farY + 2 * u, paint(line, Paint.Style.STROKE, u * 4))
-            for (i in 0 until n) {
-                laneArrow((bottomX(i, n) + bottomX(i + 1, n)) / 2, H - 10 * u, lanes[i], bottomX(1, n) - bottomX(0, n))
-            }
+            for (i in 0 until n) laneArrowBetween(edges[i], edges[i + 1], lanes[i])
 
             if (j.street.isBlank()) return
             val tp = text(WHITE, 12 * u)
@@ -441,6 +440,27 @@ object JunctionRenderer {
             c.drawRoundRect(r, 4 * u, 4 * u, paint(SIGN_GREEN))
             c.drawRoundRect(r, 4 * u, 4 * u, paint(WHITE, Paint.Style.STROKE, u * 1.4f))
             c.drawText(label, r.left + 10 * u, r.bottom - 6 * u, tp)
+        }
+
+        /**
+         * The lane's arrows painted between its edges [a] and [b], slanted the way the lane runs
+         * in the picture (before 4.5 they all pointed straight up and drifted out of slanted lanes).
+         */
+        fun laneArrowBetween(a: Edge, b: Edge, lane: LaneInfo) {
+            fun mid(k: Int) = PointF((a.pts[k].x + b.pts[k].x) / 2, (a.pts[k].y + b.pts[k].y) / 2)
+            val p0 = mid(0); val p1 = mid(3)
+            val dx = p1.x - p0.x; val dy = p1.y - p0.y
+            val len = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+            val ux = dx / len; val uy = dy / len                     // uy < 0: up the picture
+            val back = 10 * u / abs(uy).coerceAtLeast(0.2f)          // base sits ~10u above the bottom edge
+            val bx = p0.x + ux * back; val by = p0.y + uy * back
+            val across = abs(b.pts[0].x - a.pts[0].x)                  // same size in every lane, slanted or not
+            // Shear (not rotate) so the shaft follows the lane while left/right arrow heads still point
+            // left and right, like paint on a road seen in perspective.
+            c.save()
+            c.translate(bx, by); c.skew(ux / uy.coerceAtMost(-0.2f), 0f); c.translate(-bx, -by)
+            laneArrow(bx, by, lane, across)
+            c.restore()
         }
 
         /** Arrow(s) painted on a lane; dimmed if our route can't use the lane. */

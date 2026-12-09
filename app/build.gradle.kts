@@ -26,8 +26,8 @@ android {
         applicationId = "com.robotdash.orbitgps"
         minSdk = 26
         targetSdk = 36
-        versionCode = 57
-        versionName = "4.7"
+        versionCode = 58
+        versionName = "4.8"
         // The offline routing engine is built for 64-bit ARM (all phones from the last several years).
         ndk {
             abiFilters += "arm64-v8a"

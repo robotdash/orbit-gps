@@ -32,8 +32,10 @@
     <string name="simulate">Demo drive</string>
     <string name="stop">Stop</string>
     <string name="no_results">No matches in the downloaded area.</string>
-    <string name="search_missing">Search needs the region\'s search file. Load it with the map button.</string>
-    <string name="routing_missing">Turn-by-turn needs the region\'s routing file. Load it with the map button.</string>
+    <string name="search_missing">Search needs this area\'s maps. Download them on the phone (☰ → Offline maps), or turn on Online backup in Settings.</string>
+    <string name="routing_missing">Routes need this area\'s maps. Download them on the phone (☰ → Offline maps), or turn on Online backup in Settings.</string>
+    <string name="route_online_failed">This area isn\'t downloaded and there\'s no signal for the online backup. Download its maps on the phone (☰ → Offline maps).</string>
+    <string name="set_online">Online backup: search and routes online where maps aren\'t downloaded</string>
     <string name="search_tip">Try a town (Smithers), a street (Lakelse Avenue), an address (4741 Lakelse) or a place (Save-On-Foods, gas, hospital). Or long-press anywhere on the map.</string>
     <string name="routing">Finding the best route…</string>
     <string name="dropped_pin">Dropped pin</string>
@@ -105,7 +107,7 @@
     <string name="about_free">Orbit GPS is free, with no ads and no subscriptions. Maps, routing and voice all work offline. Made by robotdash studios.</string>
     <string name="about_website">🌐  robotdash.ca</string>
     <string name="about_privacy">Privacy policy</string>
-    <string name="about_credits">Map and road data © OpenStreetMap contributors (ODbL).\nAddresses: BC Address Geocoder, Province of British Columbia (Open Government Licence – BC).\nBusinesses: Overture Maps Foundation (CDLA-Permissive-2.0).\nMap tiles: Protomaps. Map display: MapLibre.\nTerrain: Mapzen Terrain Tiles / AWS Open Data (sources include NRCan CDEM, SRTM).\nRouting: Valhalla. Voice: Kokoro (Apache 2.0).\nby robotdash studios</string>
+    <string name="about_credits">Map and road data © OpenStreetMap contributors (ODbL).\nAddresses: BC Address Geocoder, Province of British Columbia (Open Government Licence – BC).\nBusinesses: Overture Maps Foundation (CDLA-Permissive-2.0).\nMap tiles: Protomaps. Map display: MapLibre.\nTerrain: Mapzen Terrain Tiles / AWS Open Data (sources include NRCan CDEM, SRTM).\nRouting: Valhalla. Voice: Kokoro (Apache 2.0).\nOnline backup (areas not downloaded): search by Photon (komoot), places by the Overpass API, routes by the FOSSGIS Valhalla server, map by OpenFreeMap.\nby robotdash studios</string>
     <string name="home_plain">Home</string>
     <string name="work_plain">Work</string>
     <string name="car_voice_on">Voice on</string>

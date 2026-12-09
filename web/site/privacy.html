@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy · Orbit GPS</title>
-<meta name="description" content="Orbit GPS collects no personal information. Your location, routes and saved places stay on your phone. The only thing sent is a camping spot you choose to share. No accounts, ads, analytics or tracking.">
+<meta name="description" content="Orbit GPS collects no personal information. Where your maps are downloaded, everything stays on your phone. No accounts, ads, analytics or tracking.">
 <meta property="og:title" content="Orbit GPS privacy policy">
-<meta property="og:description" content="Your location, routes and saved places stay on your phone. No accounts, ads, analytics or tracking.">
+<meta property="og:description" content="Where your maps are downloaded, everything stays on your phone. No accounts, ads, analytics or tracking.">
 <meta property="og:image" content="https://orbitgps.ca/img/og-image.jpg">
 <meta property="og:url" content="https://orbitgps.ca/privacy.html">
 <meta property="og:type" content="website">
@@ -131,7 +131,7 @@
     <div class="wrap">
       <div class="kicker">Privacy policy</div>
       <h1>Your trips are your business</h1>
-      <p>Orbit GPS by robotdash studios · Effective December 2, 2026</p>
+      <p>Orbit GPS by robotdash studios · Effective December 9, 2026</p>
     </div>
   </div>
 </div>
@@ -139,7 +139,7 @@
 <div class="wrap">
   <div class="summary">
     <strong>The short version</strong>
-    <p>Orbit GPS doesn't collect, store, sell or share any personal information. Your location stays on your phone. The only things the app ever sends are a camping or overnight spot that you choose to share, or your rating of one.</p>
+    <p>Orbit GPS doesn't collect, store, sell or share any personal information. Where you've downloaded the maps, your location, searches and routes stay on your phone. In areas you haven't downloaded, the online backup sends your search, or your route's start and end, to free map services to answer it (you can turn this off). Otherwise the app only sends a camping or overnight spot you choose to share, or your rating of one.</p>
     <ul class="facts"><li>No account</li><li>No ads</li><li>No analytics</li><li>No tracking</li></ul>
   </div>
 </div>
@@ -149,7 +149,7 @@
 
     <section class="card">
       <h2>Your location</h2>
-      <p>Orbit GPS uses your phone's GPS to show where you are and to give turn-by-turn directions. All of this happens on your phone.</p>
+      <p>Orbit GPS uses your phone's GPS to show where you are and to give turn-by-turn directions. Following the route and speaking the turns always happen on your phone.</p>
       <p>While you're navigating, the app keeps using your location in the background so directions continue when the screen is off or you switch apps. A notification shows the whole time, and it stops when navigation ends or you arrive.</p>
     </section>
 
@@ -158,6 +158,13 @@
       <p>Maps, route planning and address search work offline, from region files stored on your phone.</p>
       <p>When you download or update a region, the files come from maps.orbitgps.ca, hosted on Cloudflare. That server sees your device's IP address and which file was requested, as any download does. It never sees your GPS location.</p>
       <p>If no offline map is loaded, map images may be fetched from OpenFreeMap. It sees your IP address and the area of the map being viewed, but not your GPS location.</p>
+      <p><strong>Online backup.</strong> When a search or a route reaches beyond the regions you've downloaded (for example on a new phone, or a trip into another province or state), Orbit GPS asks free OpenStreetMap services instead, so it still works:</p>
+      <ul>
+        <li><strong>Searching for a place or address:</strong> the words you typed or said, and your approximate position so nearer results come first, go to <a href="https://photon.komoot.io">Photon</a> (komoot).</li>
+        <li><strong>Finding gas, food, campgrounds and the like nearby:</strong> the type of place and the area to look in go to the <a href="https://overpass-api.de">Overpass API</a>.</li>
+        <li><strong>Planning a route:</strong> the start, any stops and the destination go to the <a href="https://valhalla1.openstreetmap.de">FOSSGIS Valhalla</a> server. The turn-by-turn guidance itself still runs on your phone.</li>
+      </ul>
+      <p>These requests carry no name, account or ID from Orbit GPS. The services see your IP address, as any website does, and are run under their own privacy policies. Nothing is sent when your downloaded maps can answer. To keep everything on your phone, turn off <em>Settings → Online backup</em>; areas you haven't downloaded then won't have search or routes.</p>
     </section>
 
     <section class="card">
@@ -193,7 +200,7 @@
       <ul>
         <li><strong>Location:</strong> to show your position and give directions.</li>
         <li><strong>Notifications:</strong> for the navigation notification while you drive.</li>
-        <li><strong>Internet:</strong> to download offline maps and approved camping spots, send a spot when you choose to, show online map images when no offline map is loaded, and open the robotdash.ca or privacy pages if you tap them.</li>
+        <li><strong>Internet:</strong> to download offline maps and approved camping spots, send a spot when you choose to, show online map images when no offline map is loaded, use the online backup for areas you haven't downloaded, and open the robotdash.ca or privacy pages if you tap them.</li>
       </ul>
     </section>
 

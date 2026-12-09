@@ -1848,6 +1848,8 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
         val swSpeaker = v.findViewById<MaterialSwitch>(R.id.swSpeaker)
         val swRv = v.findViewById<MaterialSwitch>(R.id.swRv)
         swRv.isChecked = s.rvMode
+        val swOnline = v.findViewById<MaterialSwitch>(R.id.swOnline)
+        swOnline.isChecked = s.onlineBackup
         swSpeaker.isChecked = s.phoneSpeaker
         v.findViewById<Button>(R.id.btnVoiceCheck).setOnClickListener {
             // Try the current switch positions without needing OK first.
@@ -1883,6 +1885,7 @@ class MainActivity : AppCompatActivity(), NavCore.Listener {
                 s.earlyWarnings = swEarly.isChecked
                 s.junctionPictures = swJunctions.isChecked
                 s.rvMode = swRv.isChecked
+                s.onlineBackup = swOnline.isChecked
                 refreshQuickChips()
                 s.phoneSpeaker = swSpeaker.isChecked
                 s.avoidHighways = swHighways.isChecked

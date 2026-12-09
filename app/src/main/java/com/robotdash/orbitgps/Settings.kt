@@ -74,6 +74,11 @@ class Settings(ctx: Context) {
         ARROW(R.drawable.ic_car_arrow), CAR(R.drawable.ic_marker_car), VAN(R.drawable.ic_marker_van), ORBIT(R.drawable.ic_marker_orbit)
     }
 
+    /** Search, places and routes online when the area isn't downloaded (see [Online]). On by default. */
+    var onlineBackup: Boolean
+        get() = p.getBoolean("onlineBackup", true)
+        set(v) = p.edit().putBoolean("onlineBackup", v).apply()
+
     var rvMode: Boolean
         get() = p.getBoolean("rvMode", false)
         set(v) = p.edit().putBoolean("rvMode", v).apply()

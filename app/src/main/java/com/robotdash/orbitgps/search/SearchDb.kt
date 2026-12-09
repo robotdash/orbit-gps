@@ -70,7 +70,10 @@ class SearchDb(private val ctx: Context) {
 
     private val dbs = LinkedHashMap<String, SQLiteDatabase>()   // file path -> open database
 
-    val available: Boolean get() = OfflineMaps.has(ctx, OfflineMaps.Kind.SEARCH)
+    val available: Boolean get() = OfflineMaps.has(ctx, OfflineMaps.Kind.SEARCH) || online
+
+    /** Online backup allowed (Settings), for places the downloaded files don't cover. */
+    private val online: Boolean get() = com.robotdash.orbitgps.Settings(ctx).onlineBackup
 
     /** The open search files (opening new regions' files, closing removed ones). */
     @Synchronized private fun open(): List<SQLiteDatabase> {
@@ -97,6 +100,13 @@ class SearchDb(private val ctx: Context) {
      * "Save-On-Foods"). Results near [near] come first within each importance level.
      */
     fun search(text: String, near: Pt?, limit: Int = 40): List<Place> {
+        val offline = searchOffline(text, near, limit)
+        if (offline.isNotEmpty() || !online || queryWords(text).isEmpty()) return offline
+        // Not in the downloaded areas (or nothing downloaded yet): ask online.
+        return runCatching { com.robotdash.orbitgps.Online.search(text, near, limit.coerceAtMost(20)) }.getOrDefault(emptyList())
+    }
+
+    private fun searchOffline(text: String, near: Pt?, limit: Int): List<Place> {
         val ds = open().ifEmpty { return emptyList() }
         val words = queryWords(text)
         if (words.isEmpty()) return emptyList()
@@ -178,6 +188,8 @@ class SearchDb(private val ctx: Context) {
                     Pt(c.getDouble(4), c.getDouble(5)), c.getInt(6))
             }
         }
+        if (found.isEmpty() && online && category.match.isNotEmpty())
+            found += runCatching { com.robotdash.orbitgps.Online.nearby(category, near, limit = limit) }.getOrDefault(emptyList())
         val all = distinct(found).toMutableList()
         // Spots reported by Orbit users (spots.orbitgps.ca) sit alongside the map's places.
         all += extra

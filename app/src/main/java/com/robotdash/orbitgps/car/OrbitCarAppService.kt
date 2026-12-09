@@ -53,7 +53,7 @@ class OrbitCarSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         val home = NavScreen(carContext)
         // Started by "Hey Google, navigate to …": open the search for it on top of the map.
-        voiceTarget(intent)?.let { target ->
+        voiceTarget(carContext, intent)?.let { target ->
             carContext.getCarService(androidx.car.app.ScreenManager::class.java).push(home)
             return target
         }
@@ -61,15 +61,17 @@ class OrbitCarSession : Session() {
     }
 
     override fun onNewIntent(intent: Intent) {
-        voiceTarget(intent)?.let { carContext.getCarService(androidx.car.app.ScreenManager::class.java).push(it) }
+        voiceTarget(carContext, intent)?.let { carContext.getCarService(androidx.car.app.ScreenManager::class.java).push(it) }
     }
 
+    companion object {
     /**
      * Navigation and search intents from the Assistant: geo:lat,lon?q=place.
-     * A place name opens the offline search with it filled in; "gas", "coffee"… open
-     * that category; bare coordinates go straight to the route preview.
+     * A place name opens the search with it filled in (online backup if the area isn't
+     * downloaded); "gas", "coffee"… open that category; bare coordinates go straight to the
+     * route preview.
      */
-    private fun voiceTarget(intent: Intent): Screen? {
+    internal fun voiceTarget(carContext: CarContext, intent: Intent): Screen? {
         val a = intent.action ?: return null
         if (a != CarContext.ACTION_NAVIGATE && a != Intent.ACTION_VIEW) return null
         val g = GeoQuery.parse(intent.data?.toString() ?: return null) ?: return null
@@ -79,6 +81,7 @@ class OrbitCarSession : Session() {
         }
         com.robotdash.orbitgps.search.Categories.match(g.query)?.let { return CarCategoryScreen(carContext, it) }
         return CarSearchScreen(carContext, g.query)
+    }
     }
 }
 

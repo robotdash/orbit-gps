@@ -24,6 +24,8 @@
             android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/set_rv" />
 
         <TextView style="@style/SettingsHeader" android:text="@string/set_route" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swOnline"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/set_online" />
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swHighways"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/set_avoid_highways" />
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swFerries"

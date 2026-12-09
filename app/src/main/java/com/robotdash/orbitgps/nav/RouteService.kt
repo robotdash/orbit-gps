@@ -24,7 +24,13 @@ class RouteService(private val ctx: Context) {
     /** Where the last route was planned from (warm-up loads that region's roads first). */
     @Volatile var lastPoint: Pt? = null
 
-    val available: Boolean get() = OfflineMaps.has(ctx, OfflineMaps.Kind.ROUTING)
+    val available: Boolean get() = OfflineMaps.has(ctx, OfflineMaps.Kind.ROUTING) || online
+
+    /** Online backup allowed (Settings) for trips the downloaded road networks don't cover. */
+    private val online: Boolean get() = com.robotdash.orbitgps.Settings(ctx).onlineBackup
+
+    /** Some downloaded road network holds every one of [points]. */
+    private fun covered(points: List<Pt>): Boolean = routers().any { r -> !r.outlined || points.all { r.holds(it) } }
 
     /** Start loading the road network in the background. */
     fun warmUp(near: Pt? = lastPoint) {
@@ -141,9 +147,11 @@ class RouteService(private val ctx: Context) {
     private fun request(from: Pt, heading: Double?, via: List<Pt>, through: Set<Int>, to: Pt): Route {
         lastPoint = from
         val points = listOf(from) + via + to
-        val region = pick(points) ?: error("Routing data isn't loaded.")
-        crossing(points, region)?.let { throw CrossesRegions(it) }
-        val v = engine(region) ?: error(loadError ?: "Routing data isn't loaded.")
+        // Not covered by the downloaded maps: the online backup plans it (same Valhalla engine).
+        val goOnline = online && !covered(points)
+        val region = if (goOnline) null else pick(points) ?: error("Routing data isn't loaded.")
+        if (region != null) crossing(points, region)?.let { throw CrossesRegions(it) }
+        val v = if (region == null) null else engine(region) ?: error(loadError ?: "Routing data isn't loaded.")
         val start = JSONObject().put("lat", from.lat).put("lon", from.lon)
         if (heading != null) start.put("heading", heading.toInt()).put("heading_tolerance", 60)
         val req = JSONObject()
@@ -162,7 +170,9 @@ class RouteService(private val ctx: Context) {
             .put("format", "osrm")
             .put("directions_options", JSONObject().put("units", "kilometers"))
         val raw = try {
-            v.routeRaw(req.toString())
+            if (v == null) com.robotdash.orbitgps.Online.route(req) else v.routeRaw(req.toString())
+        } catch (e: java.io.IOException) {
+            error(friendlyOffline())
         } catch (e: Exception) {
             error(friendly(e.message ?: e.javaClass.simpleName))
         }
@@ -170,6 +180,8 @@ class RouteService(private val ctx: Context) {
         if (err.has("message") && !err.has("routes")) error(friendly(err.optString("message")))
         return Route.fromOsrmJson(raw)
     }
+
+    private fun friendlyOffline() = ctx.getString(com.robotdash.orbitgps.R.string.route_online_failed)
 
     private fun friendly(msg: String) = when {
         msg.contains("No path", true) || msg.contains("No suitable edges", true) ->

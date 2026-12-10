@@ -177,7 +177,13 @@ class RouteService(private val ctx: Context) {
             error(friendly(e.message ?: e.javaClass.simpleName))
         }
         val err = JSONObject(raw)
-        if (err.has("message") && !err.has("routes")) error(friendly(err.optString("message")))
+        if (err.has("message") && !err.has("routes")) {
+            val m = err.optString("message")
+            // The online server plans up to about 1,500 km in a straight line (Dec 10: Terrace →
+            // California said "too far for the downloaded area", which wasn't the reason).
+            if (v == null && m.contains("max distance", true)) error(ctx.getString(com.robotdash.orbitgps.R.string.route_online_too_far))
+            error(friendly(m))
+        }
         return Route.fromOsrmJson(raw)
     }
 

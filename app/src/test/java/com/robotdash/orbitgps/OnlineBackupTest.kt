@@ -143,4 +143,11 @@ class OnlineBackupTest {
         assertEquals(listOf("highway" to "rest_area", "highway" to "services"), Online.tags(rest))
         assertTrue(Online.tags(Categories.all.first { it.label == "Overnight parking" }).isEmpty())
     }
+
+    /** Dec 10: Terrace → California with only BC downloaded. The server's limit, said plainly. */
+    @Test fun tooFarForTheOnlineServerSaysWhy() {
+        NavCore.preview(Pt(21.3, -157.8), "Honolulu")   // the saved answer for this is "exceeds the max distance limit"
+        waitFor("an answer") { NavCore.previewError != null || NavCore.previewRoute != null }
+        assertTrue(NavCore.previewError!!, NavCore.previewError!!.contains("1,500 km"))
+    }
 }

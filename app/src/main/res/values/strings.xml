@@ -35,6 +35,7 @@
     <string name="search_missing">Search needs this area\'s maps. Download them on the phone (☰ → Offline maps), or turn on Online backup in Settings.</string>
     <string name="routing_missing">Routes need this area\'s maps. Download them on the phone (☰ → Offline maps), or turn on Online backup in Settings.</string>
     <string name="route_online_failed">This area isn\'t downloaded and there\'s no signal for the online backup. Download its maps on the phone (☰ → Offline maps).</string>
+    <string name="route_online_too_far">That trip is too long for the online backup (it plans up to about 1,500 km in a straight line). Download the maps for the provinces and states along the way (☰ → Offline maps), or go to a stop partway first.</string>
     <string name="set_online">Online backup: search and routes online where maps aren\'t downloaded</string>
     <string name="search_tip">Try a town (Smithers), a street (Lakelse Avenue), an address (4741 Lakelse) or a place (Save-On-Foods, gas, hospital). Or long-press anywhere on the map.</string>
     <string name="routing">Finding the best route…</string>

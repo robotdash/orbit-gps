@@ -44,6 +44,7 @@ class OrbitCarSession : Session() {
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                NavCore.autoDrive = false   // the auto-drive test mode ends with the car session
                 NavCore.removeListener(renderer)
                 NavCore.releaseGps("car")
             }

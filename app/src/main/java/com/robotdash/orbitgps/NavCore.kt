@@ -186,12 +186,31 @@ object NavCore {
         changed()
     }
 
+    /**
+     * Google's review "auto drive" switch for this car session (NavigationManagerCallback
+     * .onAutoDriveEnabled): every navigation started while it's on is a simulated drive.
+     * Before 4.10 it only worked if a route preview was already showing (Dec 11 rejection).
+     */
+    @Volatile var autoDrive = false
+
+    fun enableAutoDrive() {
+        autoDrive = true
+        when {
+            mode == Mode.PREVIEW && previewRoute != null -> start(simulate = true)
+            mode == Mode.NAVIGATING && !simulating -> {
+                // Plan the same trip again from here and go, as a simulated drive.
+                val d = destination ?: return
+                previewTrip(stops, d, destinationName, destinationDetail, goWhenReady = true, through = throughs)
+            }
+        }
+    }
+
     /** Start guidance on the previewed route ([simulate] = demo drive). */
     fun start(simulate: Boolean = false) {
         demoPending = false
         val route = previewRoute ?: return
         val dest = destination ?: return
-        val simulate = simulate || demoFrom != null   // a route from a picked start can only be a demo
+        val simulate = simulate || demoFrom != null || autoDrive   // a picked start, or Google's auto drive: a demo
         stops = previewStops; previewStops = emptyList(); droppedOnThisRoute = 0
         throughs = previewThroughs; previewThroughs = emptyList()
         closestFor = null

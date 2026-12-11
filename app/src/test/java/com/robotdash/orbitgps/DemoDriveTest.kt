@@ -70,7 +70,7 @@ class DemoDriveTest {
         NavCore.routeForTest = { from, via, to -> fakeRoute(from, via, to) }
     }
 
-    @After fun tearDown() { NavCore.stop(); NavCore.routeForTest = null }
+    @After fun tearDown() { NavCore.stop(); NavCore.routeForTest = null; NavCore.autoDrive = false }
 
     @Test fun goInsteadKeepsTheDemoGoing() {
         NavCore.setPreviewForTest(fakeRoute(start, emptyList(), end), end, "Work")
@@ -170,5 +170,33 @@ class DemoDriveTest {
         assertTrue("car stays in Vancouver", Geo.distance(carAt(), van) < 1000)
         NavCore.stop()
         assertEquals(null, NavCore.demoFrom)              // next route is from the real position again
+    }
+
+    /**
+     * Dec 11 rejection ("doesn't provide a test drive mode"): Google switches auto drive on
+     * first (adb ... AUTO_DRIVE), then picks a place and taps Go. That Go must drive itself.
+     */
+    @Test fun autoDriveSwitchedOnBeforeChoosingAPlace() {
+        NavCore.fixForTest(fix(home))
+        NavCore.enableAutoDrive()                         // nothing on screen yet
+        assertEquals(NavCore.Mode.IDLE, NavCore.mode)
+        NavCore.preview(end, "Work")
+        seconds(1)
+        NavCore.start(simulate = false)                   // the plain Go button
+        assertTrue("Go drives itself", NavCore.simulating)
+        seconds(30)
+        assertTrue("and the car moves along the route", Geo.distance(carAt(), home) > 100)
+    }
+
+    @Test fun autoDriveSwitchedOnMidDrive() {
+        NavCore.fixForTest(fix(home))
+        NavCore.preview(end, "Work"); seconds(1)
+        NavCore.start(simulate = false)
+        assertTrue(!NavCore.simulating)
+        NavCore.enableAutoDrive()
+        seconds(2)
+        assertEquals(NavCore.Mode.NAVIGATING, NavCore.mode)
+        assertTrue("switched to a simulated drive", NavCore.simulating)
+        assertEquals("Work", NavCore.destinationName)
     }
 }

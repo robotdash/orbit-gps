@@ -51,10 +51,12 @@ class NavScreen(car: CarContext) : Screen(car), NavCore.Listener {
     init {
         navManager.setNavigationManagerCallback(object : NavigationManagerCallback {
             override fun onStopNavigation() = NavCore.stop()
-            /** Google's review "auto drive": run the demo drive to Home (or the previewed place). */
-            override fun onAutoDriveEnabled() {
-                if (NavCore.mode == NavCore.Mode.PREVIEW && NavCore.previewRoute != null) NavCore.start(simulate = true)
-            }
+            /**
+             * Google's review "auto drive" (adb ... AUTO_DRIVE): from now on, every navigation
+             * started in this session drives itself. A route already previewed starts at once;
+             * one already being driven for real switches to a simulated drive.
+             */
+            override fun onAutoDriveEnabled() = NavCore.enableAutoDrive()
         })
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) { NavCore.addListener(this@NavScreen); syncHost() }

@@ -234,14 +234,9 @@ class CarMapRenderer(private val car: CarContext) : SurfaceCallback, NavCore.Lis
     /** Ask for a fresh map picture (one at a time; extra requests fold into one). */
     private fun requestSnapshot() = gate.request()
 
-    private fun night(): Boolean = when (NavCore.settings.theme) {
-        Settings.Theme.DAY -> false
-        Settings.Theme.NIGHT -> true
-        Settings.Theme.AUTO -> {
-            // Car screens look best dark; follow the sun like the phone, but also honour the car's own dark mode.
-            car.isDarkMode || NavCore.lastFix.let { Sun.isNight(it?.latitude ?: MainActivity.START.latitude, it?.longitude ?: MainActivity.START.longitude) }
-        }
-    }
+    private fun night(): Boolean = nightFor(NavCore.settings.theme, car.isDarkMode)
+
+
 
     private fun styleKey(night: Boolean) =
         "$night:${OfflineMaps.hasOfflineMap(car)}:${OfflineMaps.effectiveStyle(car, NavCore.settings.mapStyle)}"
@@ -404,6 +399,18 @@ class CarMapRenderer(private val car: CarContext) : SurfaceCallback, NavCore.Lis
     }
 
     companion object {
+        /**
+         * Day or night map on the car screen. Automatic follows the car's own day/night signal
+         * (headlights or the car's setting), as Android Auto requires. Before 4.11 it was also dark
+         * whenever the sun had set (Terrace's sun when there was no GPS fix), so Google's tester
+         * saw no day mode (Dec 17 rejection: "No night mode").
+         */
+        fun nightFor(theme: Settings.Theme, carDark: Boolean): Boolean = when (theme) {
+            Settings.Theme.DAY -> false
+            Settings.Theme.NIGHT -> true
+            Settings.Theme.AUTO -> carDark
+        }
+
         const val FRAME_MS = 50L
         const val IDLE_FRAME_MS = 500L
         /** Snapshot side = screen diagonal × this, so it can slide a while before needing a new one. */

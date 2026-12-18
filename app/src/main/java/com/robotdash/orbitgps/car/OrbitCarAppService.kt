@@ -51,6 +51,11 @@ class OrbitCarSession : Session() {
         })
     }
 
+    /** The car switched day/night (headlights): redraw the map in the other style straight away. */
+    override fun onCarConfigurationChanged(newConfiguration: android.content.res.Configuration) {
+        if (::renderer.isInitialized) renderer.onStateChanged()
+    }
+
     override fun onCreateScreen(intent: Intent): Screen {
         val home = NavScreen(carContext)
         // Started by "Hey Google, navigate to …": open the search for it on top of the map.

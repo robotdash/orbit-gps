@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit GPS · free offline GPS with camping spots for Android</title>
+<meta name="description" content="Orbit GPS is a free GPS for Android and Android Auto, built on open maps. It works offline, warns you early, tells you which lane to be in, and shows free camping, RV spots, drinking water, sani dumps and overnight parking. No ads, no account, no tracking.">
+<meta property="og:title" content="Orbit GPS">
+<meta property="og:description" content="Free offline GPS for Android and Android Auto, with free camping, RV spots, water, sani dumps and overnight parking. No ads, no accounts, no tracking.">
+<meta property="og:image" content="https://orbitgps.ca/img/og-image.jpg">
+<meta property="og:url" content="https://orbitgps.ca/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Orbit GPS">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://orbitgps.ca/">
+<meta name="theme-color" content="#0a1230">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Orbit GPS",
+  "description": "A free GPS for Android and Android Auto, built on open maps. Works offline with early turn warnings and lane guidance, plus free camping, RV spots, drinking water, sani dumps and overnight parking. No ads, no account, no tracking.",
+  "url": "https://orbitgps.ca/",
+  "image": "https://orbitgps.ca/img/og-image.jpg",
+  "operatingSystem": "Android",
+  "applicationCategory": "TravelApplication",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CAD" },
+  "publisher": { "@type": "Organization", "name": "robotdash studios" }
+}
+</script>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/nunito-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Nunito Sans"; font-weight: 400; font-display: swap; src: url("fonts/nunito-sans-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Nunito Sans"; font-weight: 600; font-display: swap; src: url("fonts/nunito-sans-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Nunito Sans"; font-weight: 800; font-display: swap; src: url("fonts/nunito-sans-latin-800-normal.woff2") format("woff2"); }
+  :root {
+    --navy: #0a1230;
+    --navy-2: #121d47;
+    --navy-3: #1b2a63;
+    --cyan: #3fd6e8;
+    --cyan-dark: #0b8fa0;
+    --orange: #ff9100;
+    --ink: #1a2140;
+    --muted: #5a6385;
+    --sky: #dfe8f4;
+    --white: #eaf0f7;
+    --card: #f7f9fc;
+    --line: #c9d6e6;
+    /* faded background graphics */
+    --contours: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='480' viewBox='0 0 720 480'%3E%3Cg fill='none' stroke='%230a1230' stroke-opacity='0.07' stroke-width='1.4'%3E%3Cpath d='M-20 60C90 10 180 120 300 70S520 20 740 90'/%3E%3Cpath d='M-20 100C90 50 180 160 300 110S520 60 740 130'/%3E%3Cpath d='M-20 140C90 90 180 200 300 150S520 100 740 170'/%3E%3Cpath d='M-20 360C120 300 230 420 380 350S600 300 740 380'/%3E%3Cpath d='M-20 400C120 340 230 460 380 390S600 340 740 420'/%3E%3Cellipse cx='540' cy='250' rx='120' ry='62' transform='rotate(-14 540 250)'/%3E%3Cellipse cx='540' cy='250' rx='86' ry='42' transform='rotate(-14 540 250)'/%3E%3Cellipse cx='540' cy='250' rx='52' ry='24' transform='rotate(-14 540 250)'/%3E%3Cellipse cx='540' cy='250' rx='20' ry='9' transform='rotate(-14 540 250)'/%3E%3Cellipse cx='150' cy='250' rx='90' ry='50' transform='rotate(10 150 250)'/%3E%3Cellipse cx='150' cy='250' rx='58' ry='30' transform='rotate(10 150 250)'/%3E%3Cellipse cx='150' cy='250' rx='26' ry='12' transform='rotate(10 150 250)'/%3E%3C/g%3E%3C/svg%3E");
+    --roads: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='700' viewBox='0 0 1200 700'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-40 520C200 500 300 420 480 430S760 560 980 470 1180 300 1260 280' stroke='%230a1230' stroke-opacity='0.06' stroke-width='14'/%3E%3Cpath d='M300 -20C320 140 280 260 340 380S420 600 400 740' stroke='%230a1230' stroke-opacity='0.05' stroke-width='9'/%3E%3Cpath d='M820 -20C800 120 860 220 840 360S760 560 800 740' stroke='%230a1230' stroke-opacity='0.04' stroke-width='7'/%3E%3Cpath d='M60 700C120 600 200 560 340 380S600 180 840 230 1100 120 1180 40' stroke='%230b8fa0' stroke-opacity='0.14' stroke-width='5' stroke-dasharray='2 14'/%3E%3C/g%3E%3Cg fill='%230b8fa0' fill-opacity='0.14'%3E%3Ccircle cx='340' cy='380' r='9'/%3E%3Ccircle cx='840' cy='230' r='9'/%3E%3Cpath d='M1180 40c-14 0-24 10-24 23 0 17 24 41 24 41s24-24 24-41c0-13-10-23-24-23z'/%3E%3C/g%3E%3C/svg%3E");
+    --rings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='800' viewBox='0 0 1400 800'%3E%3Cg fill='none' stroke='%233fd6e8'%3E%3Cellipse cx='1050' cy='380' rx='560' ry='210' transform='rotate(-16 1050 380)' stroke-opacity='0.10' stroke-width='1.5'/%3E%3Cellipse cx='1050' cy='380' rx='760' ry='300' transform='rotate(-16 1050 380)' stroke-opacity='0.06' stroke-width='1.5'/%3E%3Cellipse cx='1050' cy='380' rx='980' ry='400' transform='rotate(-16 1050 380)' stroke-opacity='0.04' stroke-width='1.5' stroke-dasharray='4 10'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1.2'%3E%3Cpath d='M-20 640C200 580 360 700 560 640S900 560 1100 640'/%3E%3Cpath d='M-20 680C200 620 360 740 560 680S900 600 1100 680'/%3E%3Cpath d='M-20 720C200 660 360 780 560 720S900 640 1100 720'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--white);
+    color: var(--ink);
+    font: 17px/1.65 "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--cyan-dark); }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h2 { font-size: 30px; font-weight: 800; margin-bottom: 14px; color: var(--navy); }
+  h3 { font-size: 18px; font-weight: 800; color: var(--navy); margin-bottom: 4px; }
+  p { margin: 0 0 14px; }
+
+  /* ---------- header + hero (space) ---------- */
+  .space {
+    background:
+      radial-gradient(1.5px 1.5px at 8% 22%, #fff9 50%, transparent 51%),
+      radial-gradient(1px 1px at 18% 70%, #fff8 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 31% 12%, #fffa 50%, transparent 51%),
+      radial-gradient(1px 1px at 44% 58%, #fff7 50%, transparent 51%),
+      radial-gradient(2px 2px at 57% 28%, #fff9 50%, transparent 51%),
+      radial-gradient(1px 1px at 66% 82%, #fff8 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 78% 16%, #fffa 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 52%, #fff8 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 94% 86%, #fff9 50%, transparent 51%),
+      radial-gradient(1px 1px at 4% 92%, #fff7 50%, transparent 51%),
+      var(--rings) center / cover no-repeat,
+      radial-gradient(ellipse at 75% 40%, #1d3478 0%, transparent 60%),
+      var(--navy);
+    color: #dfe7ff;
+  }
+  header.top .wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    color: #fff; text-decoration: none; font-weight: 800; font-size: 24px; gap: 12px;
+  }
+  .brand img { width: 56px; height: 56px; box-shadow: 0 0 0 2px #3fd6e888; }
+  .brand span { color: var(--cyan); }
+  header.top nav a {
+    color: #b9c5ea; text-decoration: none; margin-left: 20px; font-weight: 600; font-size: 15px;
+  }
+  header.top nav a:first-child { margin-left: 0; }
+  header.top nav a:hover { color: #fff; }
+
+  .hero { padding: 90px 0 110px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; }
+  .hero h1 { font-size: 54px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+  .hero h1 span { color: var(--cyan); }
+  .hero .lede { font-size: 21px; color: #cdd7f5; margin: 14px 0 26px; max-width: 32em; }
+  .hero .facts { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; color: #9fb0e0; font-size: 15px; font-weight: 600; }
+  .hero .facts li::before { content: "✓ "; color: var(--cyan); }
+
+  .space { overflow: hidden; }
+  .logo-orbit { position: relative; width: 100%; max-width: 310px; margin: 0 auto; aspect-ratio: 1; }
+  .logo-orbit svg { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; overflow: visible; }
+  .logo-orbit canvas.orbit-dog { position: absolute; left: -45%; top: -45%; width: 190%; height: 190%; pointer-events: none; }
+  .walkway { position: relative; height: 4px; background: var(--orange); border-radius: 2px; margin: 18px 0 46px; }
+  .walkway .run { position: absolute; left: 0; right: 0; bottom: 100%; width: 100%; height: 84px; margin-bottom: -2px; pointer-events: none; }
+  .logo-orbit img {
+    width: 52%; aspect-ratio: 1; object-fit: cover; border-radius: 50%;
+    position: absolute; left: 24%; top: 24%;
+    box-shadow: 0 0 0 3px #3fd6e8aa, 0 0 0 9px #3fd6e81a, 0 14px 40px #000b;
+  }
+  img.round { border-radius: 50%; object-fit: cover; aspect-ratio: 1; }
+  .twinkle { animation: twinkle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .twinkle.t2 { animation-delay: 1.1s; animation-duration: 4s; }
+  .twinkle.t3 { animation-delay: 2.2s; animation-duration: 3.6s; }
+  @keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .twinkle { animation: none; } }
+
+  .btn {
+    display: inline-block; background: var(--cyan); color: var(--navy);
+    font-size: 16px; font-weight: 800; text-decoration: none;
+    padding: 13px 22px; border-radius: 8px; margin: 0 10px 10px 0;
+  }
+  .btn:hover { background: #7fe6f2; color: var(--navy); }
+  .btn.ghost { background: transparent; color: #fff; border: 2px solid #ffffff44; padding: 11px 20px; }
+  .btn.ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* ---------- sections ---------- */
+  section { padding: 72px 0; }
+  .sky { background: var(--contours) center / 720px repeat, var(--sky); }
+  .roads { background: var(--roads) center / cover no-repeat, var(--white); }
+  .kicker { color: var(--cyan-dark); font-weight: 800; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .intro { font-size: 19px; color: var(--muted); max-width: 40em; margin-bottom: 30px; }
+
+  .privacy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+  .privacy-grid div {
+    background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--cyan);
+    border-radius: 8px; padding: 20px;
+  }
+  .privacy-grid p { margin: 0; color: var(--muted); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .callout {
+    background: var(--navy); color: #d6def7; border-radius: 12px; padding: 26px 26px 12px;
+  }
+  .callout h3 { color: #fff; }
+  .callout ul { padding-left: 1.1em; margin: 10px 0 14px; }
+  .callout li { margin-bottom: 6px; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 26px 36px; }
+  .feature { display: flex; gap: 14px; }
+  .feature .ico {
+    flex: none; width: 42px; height: 42px; border-radius: 10px; background: var(--navy);
+    display: grid; place-items: center;
+  }
+  .feature .ico svg { width: 22px; height: 22px; stroke: var(--cyan); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .feature p { margin: 0; color: var(--muted); }
+
+  .new-pill {
+    display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px;
+    background: #ff91001f; border: 1px solid #ff910080; color: #ffd29a;
+    padding: 7px 14px 7px 7px; border-radius: 99px; text-decoration: none; font-weight: 700; font-size: 15px; line-height: 1.3;
+  }
+  .new-pill span { background: var(--orange); color: var(--navy); font-weight: 800; font-size: 12px; letter-spacing: .8px; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; flex: none; }
+  .new-pill:hover { background: #ff91002e; color: #fff; }
+
+  /* ---------- camping & overnight ---------- */
+  #camping h2 { font-size: 36px; }
+  #camping .kicker { color: #c46f00; }
+  .camp-types { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 44px; }
+  .camp-type {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px;
+    box-shadow: 0 6px 18px #0a123010;
+  }
+  .camp-type .pin {
+    width: 46px; height: 46px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    display: grid; place-items: center; margin: 2px 0 14px 4px; box-shadow: 0 4px 10px #0a123030;
+  }
+  .camp-type .pin svg { transform: rotate(45deg); width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .camp-type p { margin: 0; color: var(--muted); font-size: 16px; }
+  .pin.tent { background: #2e9e5b; } .pin.rv { background: #3a63d8; } .pin.water { background: #0b8fa0; } .pin.dump { background: #7a52c7; } .pin.park { background: #ff9100; }
+
+  .camp-demo { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 40px; align-items: center; }
+  .demo-map {
+    position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3.3;
+    background: #e9eef3; border: 1px solid var(--line); box-shadow: 0 14px 34px #0a123026;
+  }
+  .demo-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .spot-card {
+    position: absolute; left: 6%; right: 6%; bottom: 5%;
+    background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 10px 28px #0a123040;
+  }
+  .spot-card .name { font-weight: 800; color: var(--navy); font-size: 18px; line-height: 1.25; }
+  .spot-card .sub { color: var(--muted); font-size: 14px; margin-bottom: 10px; }
+  .badge { display: inline-block; font-weight: 800; font-size: 14px; padding: 4px 11px; border-radius: 99px; margin: 0 6px 8px 0; }
+  .badge.ok { background: #dff5e8; color: #1c7a43; }
+  .badge.no { background: #fde4e4; color: #b42a2f; }
+  .badge.ask { background: #fff0db; color: #a65c00; }
+  .spot-card .note { margin: 2px 0 0; font-size: 15px; color: #3c4566; border-left: 3px solid var(--line); padding-left: 10px; font-style: italic; }
+  .spot-card .meta { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+  .statuses { list-style: none; padding: 0; margin: 0 0 22px; }
+  .statuses li { display: flex; gap: 12px; align-items: baseline; margin-bottom: 12px; }
+  .statuses .badge { flex: none; margin: 0; min-width: 132px; text-align: center; }
+  .statuses span { color: var(--muted); }
+
+  .share-steps { counter-reset: step; list-style: none; padding: 0; margin: 14px 0 18px; }
+  .share-steps li { counter-increment: step; position: relative; padding-left: 40px; margin-bottom: 10px; }
+  .share-steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 1px; width: 27px; height: 27px; border-radius: 50%;
+    background: var(--navy); color: var(--cyan); font-weight: 800; font-size: 14px; display: grid; place-items: center;
+  }
+  .reviewed {
+    background: var(--navy); color: #d6def7; border-radius: 12px; padding: 16px 20px; font-size: 16px;
+    border-left: 4px solid var(--cyan);
+  }
+  .reviewed strong { color: #fff; }
+
+  .voice { background: var(--navy-2); color: #d6def7; }
+  .voice h2 { color: #fff; }
+  .voice .kicker { color: var(--cyan); }
+  .voice .intro { color: #b5c2e8; }
+  audio { width: 100%; max-width: 440px; margin: 4px 0 26px; }
+  .prompts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .prompt { background: var(--navy-3); border-radius: 10px; padding: 16px 18px; border-left: 4px solid var(--orange); }
+  .prompt small { display: block; color: var(--cyan); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 4px; }
+  .prompt q { color: #fff; font-size: 17px; }
+
+  .styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 10px; }
+  .styles figure { margin: 0; }
+  .styles img { border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 6px 18px #0a123018; }
+  .styles figcaption { font-weight: 800; color: var(--navy); margin-top: 8px; }
+  .styles figcaption span { display: block; font-weight: 400; color: var(--muted); font-size: 15px; }
+
+  .region-note {
+    margin-top: 32px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  }
+  .region-note .bc { font-weight: 800; color: var(--navy); }
+
+  .orbit-sec { background: var(--contours) center / 720px repeat, linear-gradient(180deg, var(--sky), var(--white)); }
+  .play { display: inline-block; margin: 0 0 4px; }
+  .play img { height: 84px; width: auto; display: block; }
+  .hero-play { display: block; width: max-content; margin: 0 0 14px -12px; }
+  .hero-play img { height: 80px; }
+  .soon {
+    display: inline-block; background: #3fd6e822; color: var(--cyan); border: 2px solid var(--cyan);
+    font-weight: 800; font-size: 18px; padding: 12px 26px; border-radius: 8px; margin: 6px 0 4px;
+  }
+  .orbit-row { display: flex; gap: 36px; align-items: center; }
+  .orbit-row img { width: 220px; flex: none; clip-path: circle(48%); }
+  .orbit-row p { font-size: 19px; color: var(--muted); max-width: 34em; }
+
+  .download { text-align: center; }
+  .download .intro { margin-left: auto; margin-right: auto; }
+  .download .small { color: #9fb0e0; font-size: 15px; max-width: 34em; margin: 10px auto 0; }
+  .download .kofi { margin-top: 28px; color: #cdd7f5; }
+  .download .kofi a { color: var(--cyan); }
+
+  footer { background: #070d24; color: #8d9ac4; font-size: 14px; padding: 30px 0 40px; }
+  footer a { color: #b9c5ea; }
+  footer .row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  footer .row img { width: 24px; height: 24px; }
+  footer p { margin: 0; }
+  footer .visitors { text-align: center; padding-bottom: 28px; margin-bottom: 26px; border-bottom: 1px solid #ffffff14; }
+  footer .visitors .counter { display: flex; justify-content: center; margin-bottom: 10px; }
+  footer .visitors iframe { display: block; margin: 0 auto; }
+
+  @media (max-width: 820px) {
+    .hero .wrap, .two, .region-note { grid-template-columns: 1fr; }
+    .hero { padding-top: 16px; }
+    .hero h1 { font-size: 42px; }
+    .logo-orbit { max-width: 200px; order: -1; margin: 60px auto 60px; }
+    .styles { grid-template-columns: 1fr 1fr; }
+    .camp-types { grid-template-columns: 1fr 1fr; }
+    .camp-types .camp-type:last-child { grid-column: 1 / -1; }
+    .camp-demo { grid-template-columns: 1fr; }
+    .demo-map { aspect-ratio: auto; }
+    .demo-map > svg { position: static; display: block; height: 230px; }
+    .spot-card { position: relative; left: auto; right: auto; bottom: auto; margin: -34px 12px 12px; }
+    .orbit-row { flex-direction: column; align-items: flex-start; }
+    .orbit-row img { width: 160px; }
+  }
+  @media (max-width: 480px) {
+    header.top nav a { margin-left: 14px; font-size: 14px; }
+    .hero h1 { font-size: 36px; }
+    .hero .lede { font-size: 19px; }
+    h2 { font-size: 26px; }
+    section { padding: 56px 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="space">
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#"><img class="round" src="img/favicon.svg" alt="">Orbit <span>GPS</span></a>
+      <nav>
+        <a href="#privacy">Privacy</a>
+        <a href="#features">Features</a>
+        <a href="/plan/">Trip planner</a>
+        <a href="#camping">Camping</a>
+        <a href="#maps">Maps</a>
+        <a href="#download">Download</a>
+        <a href="/forum/">Forum</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <a class="new-pill" href="#camping"><span>New</span> Free camping, RV spots, water, sani dumps &amp; overnight parking &rarr;</a>
+        <h1>Orbit <span>GPS</span></h1>
+        <p class="lede">A free GPS for Android and Android Auto, with free camping, RV spots, drinking water, sani dumps and overnight parking right on the map. It works without a cell signal, and it never tracks where you go. Coming to iPhone in 2027.</p>
+        <a class="play hero-play" href="https://play.google.com/store/apps/details?id=com.robotdash.orbitgps" target="_blank" rel="noopener"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play"></a>
+        <a class="btn" href="#camping">Find a spot for the night</a>
+        <a class="btn ghost" href="#planner">Plan a trip on your computer</a>
+        <a class="btn ghost" href="#voice">Hear the voice</a>
+        <ul class="facts">
+          <li>Free</li><li>On Google Play now, iPhone in 2027</li><li>Works offline</li><li>Camping &amp; overnight spots</li><li>No ads</li><li>No account</li><li>No tracking</li>
+        </ul>
+      </div>
+      <div class="logo-orbit">
+        <!-- behind the logo -->
+        <svg viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#3fd6e8" stop-opacity=".28"/>
+              <stop offset="1" stop-color="#3fd6e8" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="planet" cx="35%" cy="30%" r="75%">
+              <stop offset="0" stop-color="#ffb24d"/>
+              <stop offset="1" stop-color="#b85a00"/>
+            </radialGradient>
+            <path id="ringA" d="M15 200a185 68 0 1 0 370 0a185 68 0 1 0 -370 0"/>
+            <path id="ringB" d="M45 200a155 52 0 1 0 310 0a155 52 0 1 0 -310 0"/>
+            <path id="ringC" d="M4 200a196 196 0 1 0 392 0a196 196 0 1 0 -392 0"/>
+            <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3fd6e8" stop-opacity=".32"/>
+              <stop offset="1" stop-color="#3fd6e8" stop-opacity="0"/>
+            </linearGradient>
+            <!-- GPS satellite, drawn pointing down (toward the logo) -->
+            <g id="sat">
+              <path d="M-5 12L-34 116H34L5 12z" fill="url(#beam)"/>
+              <g fill="none" stroke="#3fd6e8" stroke-width="2" stroke-linecap="round">
+                <path d="M-9 0q9 6 18 0" opacity="0">
+                  <animateTransform attributeName="transform" type="translate" values="0 16;0 108" dur="2.4s" repeatCount="indefinite"/>
+                  <animateTransform attributeName="transform" type="scale" values="0.7;2.6" dur="2.4s" additive="sum" repeatCount="indefinite"/>
+                  <animate attributeName="opacity" values="0;.95;0" dur="2.4s" repeatCount="indefinite"/>
+                </path>
+                <path d="M-9 0q9 6 18 0" opacity="0">
+                  <animateTransform attributeName="transform" type="translate" values="0 16;0 108" dur="2.4s" begin="0.8s" repeatCount="indefinite"/>
+                  <animateTransform attributeName="transform" type="scale" values="0.7;2.6" dur="2.4s" begin="0.8s" additive="sum" repeatCount="indefinite"/>
+                  <animate attributeName="opacity" values="0;.95;0" dur="2.4s" begin="0.8s" repeatCount="indefinite"/>
+                </path>
+                <path d="M-9 0q9 6 18 0" opacity="0">
+                  <animateTransform attributeName="transform" type="translate" values="0 16;0 108" dur="2.4s" begin="1.6s" repeatCount="indefinite"/>
+                  <animateTransform attributeName="transform" type="scale" values="0.7;2.6" dur="2.4s" begin="1.6s" additive="sum" repeatCount="indefinite"/>
+                  <animate attributeName="opacity" values="0;.95;0" dur="2.4s" begin="1.6s" repeatCount="indefinite"/>
+                </path>
+              </g>
+              <!-- solar panels -->
+              <path d="M-12 0h-4M12 0h4" stroke="#9fb0e0" stroke-width="2"/>
+              <g fill="#1d3f9a" stroke="#8fd9ff" stroke-width="1.1">
+                <rect x="-36" y="-7" width="20" height="14" rx="1"/>
+                <rect x="16" y="-7" width="20" height="14" rx="1"/>
+              </g>
+              <path d="M-29.3 -7v14M-22.6 -7v14M22.6 -7v14M29.3 -7v14M-36 0h20M16 0h20" stroke="#8fd9ff" stroke-opacity=".6" stroke-width=".8"/>
+              <!-- body, antenna and dish -->
+              <rect x="-8" y="-10" width="16" height="20" rx="2.5" fill="#e6ecff"/>
+              <rect x="-8" y="-3" width="16" height="3" fill="#ff9100"/>
+              <path d="M0 -10v-7" stroke="#e6ecff" stroke-width="1.5"/>
+              <circle cx="0" cy="-18" r="2" fill="#ff9100">
+                <animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/>
+              </circle>
+              <path d="M-6 10q6 7 12 0z" fill="#3fd6e8"/>
+            </g>
+          </defs>
+
+          <circle cx="200" cy="200" r="150" fill="url(#glow)"/>
+
+          <!-- GPS signal pulses -->
+          <g fill="none" stroke="#3fd6e8" stroke-width="1.5">
+            <circle cx="200" cy="200" r="90" opacity="0">
+              <animate attributeName="r" values="90;190" dur="4s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".45;0" dur="4s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="200" cy="200" r="90" opacity="0">
+              <animate attributeName="r" values="90;190" dur="4s" begin="2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".45;0" dur="4s" begin="2s" repeatCount="indefinite"/>
+            </circle>
+          </g>
+
+          <!-- outer dashed ring -->
+          <use href="#ringC" fill="none" stroke="#3fd6e8" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="3 9"/>
+
+          <!-- GPS satellites riding the outer orbit, always beaming at the logo -->
+          <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 200 200" to="360 200 200" dur="80s" repeatCount="indefinite"/>
+            <use href="#sat" transform="rotate(-42 200 200) translate(200 6)"/>
+            <use href="#sat" transform="rotate(48 200 200) translate(200 6)"/>
+          </g>
+
+          <!-- ring B, tilted the other way -->
+          <g transform="rotate(32 200 200)">
+            <use href="#ringB" fill="none" stroke="#8fa8ff" stroke-opacity=".28" stroke-width="1.4"/>
+            <circle r="5" fill="#ff9100">
+              <animateMotion dur="14s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#ringB"/></animateMotion>
+            </circle>
+          </g>
+
+          <!-- ring A, back half (full ring, front half redrawn over the logo) -->
+          <g transform="rotate(-18 200 200)">
+            <use href="#ringA" fill="none" stroke="#3fd6e8" stroke-opacity=".45" stroke-width="2"/>
+            <g>
+              <circle r="11" fill="#3fd6e8" opacity=".25"/>
+              <circle r="6" fill="#3fd6e8"/>
+              <circle r="2.4" fill="#ffffff"/>
+              <animateMotion dur="9s" repeatCount="indefinite"><mpath href="#ringA"/></animateMotion>
+            </g>
+          </g>
+
+          <!-- little ringed planet -->
+          <g transform="translate(62 70)">
+            <circle r="15" fill="url(#planet)"/>
+            <ellipse rx="26" ry="7" fill="none" stroke="#ffd29a" stroke-opacity=".7" stroke-width="2" transform="rotate(-20)"/>
+          </g>
+
+          <!-- small moon -->
+          <circle cx="352" cy="318" r="7" fill="#c9d4f5" opacity=".75"/>
+          <circle cx="349" cy="315" r="2" fill="#9eacd6" opacity=".7"/>
+
+          <!-- twinkling stars -->
+          <g fill="#ffffff">
+            <path class="twinkle" d="M340 64l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+            <path class="twinkle t2" d="M48 300l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+            <path class="twinkle t3" d="M300 372l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+            <path class="twinkle t2" d="M128 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+          </g>
+        </svg>
+
+        <img src="img/favicon.svg" alt="Orbit GPS logo">
+
+        <!-- in front of the logo: lower half of ring A and its satellite -->
+        <svg viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <clipPath id="frontHalf"><rect x="-40" y="200" width="480" height="240"/></clipPath>
+          </defs>
+          <g transform="rotate(-18 200 200)">
+            <path d="M15 200a185 68 0 0 0 370 0" fill="none" stroke="#3fd6e8" stroke-opacity=".75" stroke-width="2.4"/>
+            <g clip-path="url(#frontHalf)"><g>
+              <circle r="11" fill="#3fd6e8" opacity=".25"/>
+              <circle r="6" fill="#3fd6e8"/>
+              <circle r="2.4" fill="#ffffff"/>
+              <animateMotion dur="9s" repeatCount="indefinite"><mpath href="#ringA"/></animateMotion>
+            </g></g>
+          </g>
+        </svg>
+        <canvas class="orbit-dog" id="orbit-dog" aria-hidden="true"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <section id="planner" class="sky">
+    <div class="wrap camp-demo">
+      <div>
+        <div class="kicker">New · Trip planner</div>
+        <h2>Plan the trip at home, drive it with Orbit</h2>
+        <p class="intro" style="margin-bottom:18px">Lay out a road trip on your computer's big screen, then send it to your phone with a QR code. Orbit GPS opens with every stop in order, ready to go.</p>
+        <ol class="share-steps">
+          <li>Go to <a href="/plan/">orbitgps.ca/plan</a> and search for your start, stops and destination. Addresses, towns and GPS coordinates all work, or just click the map.</li>
+          <li>Find gas, food, sani dumps, free camping and more around a town or along your whole trip, and add them as stops.</li>
+          <li>Press <strong>Send to phone</strong>, scan the code with your phone's camera and tap <strong>Open in Orbit GPS</strong>. Tap Go now, or save the trip for later. (Android first, iPhone in 2027.)</li>
+        </ol>
+        <p style="color:var(--muted);font-size:16px">Free, with no account. Trips you plan are kept in your own browser, not on a server, and the QR code carries the trip straight to your phone.</p>
+        <a class="btn" href="/plan/">Open the trip planner</a>
+      </div>
+      <div class="demo-map" aria-hidden="true">
+        <svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMid slice">
+          <rect width="400" height="330" fill="#e9eef3"/>
+          <path d="M0 60C70 80 130 30 220 50S340 100 400 80V0H0z" fill="#d5e8d4"/>
+          <path d="M0 330c20-50 70-70 130-60s90 40 120 60z" fill="#cfe3f5"/>
+          <g fill="none" stroke-linecap="round">
+            <path d="M40 140C90 118 120 100 160 92S250 78 290 58S350 34 370 26" stroke="#fff" stroke-width="15"/>
+            <path d="M40 140C90 118 120 100 160 92S250 78 290 58S350 34 370 26" stroke="#f6c86b" stroke-width="8"/>
+            <path d="M40 140C90 118 120 100 160 92S250 78 290 58S350 34 370 26" stroke="#1f6feb" stroke-width="4" stroke-dasharray="7 6"/>
+          </g>
+          <g font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">
+            <circle cx="40" cy="140" r="13" fill="#16a34a" stroke="#fff" stroke-width="3"/><text x="40" y="145">A</text>
+            <circle cx="160" cy="92" r="13" fill="#f08c00" stroke="#fff" stroke-width="3"/><text x="160" y="97">1</text>
+            <circle cx="290" cy="58" r="13" fill="#f08c00" stroke="#fff" stroke-width="3"/><text x="290" y="63">2</text>
+            <circle cx="370" cy="26" r="13" fill="#dc2f45" stroke="#fff" stroke-width="3"/><text x="370" y="31">B</text>
+          </g>
+        </svg>
+        <div class="spot-card">
+          <div class="name">Trip to Smithers</div>
+          <div class="sub">Terrace › Kitwanga › Hazelton › Smithers</div>
+          <span class="badge ok">✓ Sent to your phone</span>
+          <p class="note">About 230 km, with gas and a sani dump on the way.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="camping" class="roads">
+    <div class="wrap">
+      <div class="kicker">Great for van lifers &amp; RVers</div>
+      <h2>Find a place to stop for the night</h2>
+      <p class="intro">Travelling by RV, van or camper? Orbit GPS shows free camping, RV campgrounds, free drinking water, sani dumps and places you can park overnight, right on the map. Like the rest of the app, it works with no signal.</p>
+
+      <div class="camp-types">
+        <div class="camp-type">
+          <div class="pin tent"><svg viewBox="0 0 24 24"><path d="M3 20L12 5l9 15zM12 5v15M9 20l3-5 3 5"/></svg></div>
+          <h3>Free camping</h3>
+          <p>Bush spots, rec sites, pull-outs and other places to camp for free.</p>
+        </div>
+        <div class="camp-type">
+          <div class="pin rv"><svg viewBox="0 0 24 24"><path d="M3 17V7h13l4 4v6H3zM16 7v4h4M6 10h6"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="16" cy="17.5" r="1.8"/></svg></div>
+          <h3>RV camping</h3>
+          <p>Campgrounds and RV parks along your route.</p>
+        </div>
+        <div class="camp-type">
+          <div class="pin water"><svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></div>
+          <h3>Free water</h3>
+          <p>Places to fill up your tanks and bottles with drinking water.</p>
+        </div>
+        <div class="camp-type">
+          <div class="pin dump"><svg viewBox="0 0 24 24"><path d="M12 3v9M8 8l4 4 4-4"/><ellipse cx="12" cy="17.5" rx="7" ry="3"/><path d="M8.5 17.5h7"/></svg></div>
+          <h3>Sani dumps</h3>
+          <p>Dump stations to empty your grey and black tanks.</p>
+        </div>
+        <div class="camp-type">
+          <div class="pin park"><svg viewBox="0 0 24 24"><path d="M7 21V3h6a5 5 0 0 1 0 10H7"/></svg></div>
+          <h3>Overnight parking</h3>
+          <p>Store lots, rest areas and other places that let you stay the night.</p>
+        </div>
+      </div>
+
+      <div class="camp-demo">
+        <div class="demo-map" aria-hidden="true">
+          <svg viewBox="0 0 400 330" preserveAspectRatio="xMidYMid slice">
+            <rect width="400" height="330" fill="#e9eef3"/>
+            <path d="M0 40C80 60 120 20 210 34S330 80 400 60V0H0z" fill="#d5e8d4"/>
+            <path d="M280 330c10-60 60-90 120-96v96z" fill="#cfe3f5"/>
+            <g fill="none" stroke="#fff" stroke-linecap="round">
+              <path d="M-10 128C90 120 160 150 230 140S350 100 410 110" stroke-width="16"/>
+              <path d="M150 -10C160 70 140 160 170 340" stroke-width="10"/>
+              <path d="M300 -10C290 60 320 120 300 200" stroke-width="7"/>
+            </g>
+            <g fill="none" stroke="#f6c86b" stroke-linecap="round">
+              <path d="M-10 128C90 120 160 150 230 140S350 100 410 110" stroke-width="9"/>
+            </g>
+            <rect x="196" y="56" width="70" height="44" rx="4" fill="#dfe3ea" stroke="#c9d0dc"/>
+            <path d="M38 82l10-16 10 16z" fill="#a8c9a5"/><path d="M60 70l8-13 8 13z" fill="#a8c9a5"/><path d="M98 88l9-15 9 15z" fill="#a8c9a5"/>
+            <!-- pins -->
+            <g>
+              <path d="M66 102c-9 0-15 6-15 14 0 10 15 22 15 22s15-12 15-22c0-8-6-14-15-14z" fill="#2e9e5b"/>
+              <path d="M60 120l6-9 6 9z" fill="#fff"/>
+            </g>
+            <g>
+              <path d="M330 150c-9 0-15 6-15 14 0 10 15 22 15 22s15-12 15-22c0-8-6-14-15-14z" fill="#0b8fa0"/>
+              <path d="M330 156s5 6 5 9a5 5 0 0 1-10 0c0-3 5-9 5-9z" fill="#fff"/>
+            </g>
+            <g>
+              <path d="M110 160c-9 0-15 6-15 14 0 10 15 22 15 22s15-12 15-22c0-8-6-14-15-14z" fill="#3a63d8"/>
+              <rect x="103" y="167" width="14" height="8" rx="1.5" fill="#fff"/>
+            </g>
+            <!-- selected overnight-parking pin -->
+            <circle cx="231" cy="78" r="26" fill="#ff9100" opacity=".18"/>
+            <g>
+              <path d="M231 34c-12 0-20 8-20 19 0 13 20 30 20 30s20-17 20-30c0-11-8-19-20-19z" fill="#ff9100" stroke="#fff" stroke-width="2.5"/>
+              <path d="M226 62V44h6a5 5 0 0 1 0 10h-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <!-- car arrow -->
+            <path d="M166 132l10 -24 10 24-10-6z" fill="#3fd6e8" stroke="#0a1230" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+          <div class="spot-card">
+            <div class="name">Store parking lot</div>
+            <div class="sub">Overnight parking · 1.2 km ahead</div>
+            <span class="badge ok">✓ Overnight OK</span>
+            <p class="note">"Ask at the service desk first. Park at the far end of the lot, away from the doors."</p>
+            <p class="meta">Note checked and added Oct 2026</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 style="font-size:22px;margin-bottom:8px">Tap a spot to see the notes</h3>
+          <p>Every spot can carry a note from people who have stayed there, so you know what to expect before you pull in.</p>
+          <ul class="statuses">
+            <li><span class="badge ok">✓ Overnight OK</span><span>Good for the night, like a store lot that allows it or a quiet spot in the bush.</span></li>
+            <li><span class="badge no">✕ No overnight</span><span>Signs posted, or people have been asked to move on.</span></li>
+            <li><span class="badge ask">? Ask first</span><span>Allowed sometimes. Check with the store or the land owner.</span></li>
+          </ul>
+
+          <h3 style="font-size:20px;margin-bottom:0">Add what you know</h3>
+          <ol class="share-steps">
+            <li>Tap the spot on the map.</li>
+            <li>Pick what it is and whether you can stay the night.</li>
+            <li>Add a short note and tap Send.</li>
+          </ol>
+          <div class="reviewed"><strong>Every spot is approved by hand.</strong> To keep out spam and abuse, I check each one myself before it goes on the map. Once it's approved, it shows up on everyone's map within an hour.<br><br><strong>Nothing about you is sent.</strong> Only the spot you picked and what you wrote. No name, no account, and none of your trips.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="sky">
+    <div class="wrap">
+      <div class="kicker">Private</div>
+      <h2>Your trips stay on your phone</h2>
+      <p class="intro">Most navigation apps are free because they collect where you go. Orbit GPS doesn't. The only thing that ever leaves your phone is a camping spot you choose to share.</p>
+      <div class="privacy-grid">
+        <div><h3>No tracking</h3><p>Your location, routes, searches and saved places are kept on your phone and never uploaded.</p></div>
+        <div><h3>No account</h3><p>You don't sign in, and there's no email or phone number to give.</p></div>
+        <div><h3>No ads or analytics</h3><p>No ad networks and no tracking libraries are built into the app.</p></div>
+        <div><h3>Works offline</h3><p>Maps, routing and search run on the phone. It goes online only to download maps and new camping spots, or when you choose to send a spot.</p></div>
+        <div><h3>Problem reports are up to you</h3><p>If the app crashes it keeps a note on your phone. Nothing is sent unless you tap "Send problem report".</p></div>
+        <div><h3>Short privacy policy</h3><p>The full details fit on one page. <a href="privacy.html">Read the privacy policy</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="open-source" class="roads">
+    <div class="wrap two">
+      <div>
+        <div class="kicker">Built on open maps</div>
+        <h2>Free, with nothing to sell</h2>
+        <p>Orbit GPS is built on open maps and open source software, shared freely by people around the world. The app is free in the same spirit.</p>
+        <p>Free means free: no ads, no subscription, no "premium" version, and no paid features waiting behind a button.</p>
+      </div>
+      <div class="callout">
+        <h3>Built on open projects</h3>
+        <ul>
+          <li>Maps and roads from OpenStreetMap</li>
+          <li>Routing by Valhalla, on your phone</li>
+          <li>Map display by MapLibre</li>
+          <li>Voice made with Kokoro</li>
+          <li>BC addresses from the Province of British Columbia</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="sky">
+    <div class="wrap">
+      <div class="kicker">Features</div>
+      <h2>What it does</h2>
+      <p class="intro">Directions that give you time to get ready.</p>
+      <div class="features">
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div>
+          <div><h3>Warnings with time to spare</h3><p>You hear about a turn well before you reach it, with more notice on the highway.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 21V8l-3 3M6 8l3 3M18 21V8l-3 3M18 8l3 3M12 21v-3M12 14v-3M12 7V4"/></svg></div>
+          <div><h3>Lane guidance</h3><p>"Use the right two lanes." Where the road has lane information, you see a picture of the junction too.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M5 21v-8h8V6M9 10l4-4 4 4"/></svg></div>
+          <div><h3>Turns close together</h3><p>If two turns are close, you hear both at once: "Turn right, then turn left."</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5v5zM5 12h14"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg></div>
+          <div><h3>Android Auto</h3><p>Turn-by-turn on your car's screen, with upcoming turns, lane arrows and arrival time.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
+          <div><h3>Search without a signal</h3><p>Addresses, towns, gas, food, coffee and rest areas, including places ahead on your route.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg></div>
+          <div><h3>Rerouting</h3><p>Miss a turn and it finds a new way. Avoid highways, ferries or unpaved roads if you like.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></svg></div>
+          <div><h3>Saved places</h3><p>Set Home and Work, keep favourites, and get back to recent places with one tap.</p></div>
+        </div>
+        <div class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></div>
+          <div><h3>Day and night</h3><p>The map switches to darker colours at sunset, worked out from where you are.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="voice" class="voice">
+    <div class="wrap">
+      <div class="kicker">The voice</div>
+      <h2>Clear and calm</h2>
+      <p class="intro">Every direction is recorded ahead of time and stored in the app, so it sounds the same with or without signal.</p>
+      <audio controls preload="none" src="audio/orbit-voice-sample.mp3">
+        <a href="audio/orbit-voice-sample.mp3">Play the voice sample</a>
+      </audio>
+      <div class="prompts">
+        <div class="prompt"><small>Early warning</small><q>In 800 metres, use the right two lanes to turn right.</q></div>
+        <div class="prompt"><small>Long stretch</small><q>Continue on this road for 12 kilometres.</q></div>
+        <div class="prompt"><small>Arriving</small><q>Your destination is ahead, on the left.</q></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="maps" class="roads">
+    <div class="wrap">
+      <div class="kicker">Maps</div>
+      <h2>Pick the map you like</h2>
+      <div class="styles">
+        <figure><img src="img/style-standard.webp" alt="Standard map style" loading="lazy"><figcaption>Standard<span>Bright, easy-to-read roads</span></figcaption></figure>
+        <figure><img src="img/style-topo.webp" alt="Topo map style with hill shading" loading="lazy"><figcaption>Topo<span>Hill shading and contours</span></figcaption></figure>
+        <figure><img src="img/style-grey.webp" alt="Grey map style" loading="lazy"><figcaption>Grey<span>Low colour, roads stand out</span></figcaption></figure>
+        <figure><img src="img/style-night.webp" alt="Night map style" loading="lazy"><figcaption>Night<span>Easy on the eyes after dark</span></figcaption></figure>
+      </div>
+      <div class="region-note">
+        <div>
+          <h3>Download your region</h3>
+          <p>Maps come by region and download right inside the app (☰, then Offline maps). Downloads can wait for Wi-Fi and pick up where they left off. Once a region is on your phone, everything works with no data at all.</p>
+        </div>
+        <div>
+          <p class="bc">British Columbia comes first.</p>
+          <p>Other provinces and states will follow, updated regularly from OpenStreetMap.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="orbit" class="orbit-sec">
+    <div class="wrap"><div class="walkway"><canvas class="run" id="run" aria-hidden="true"></canvas></div></div>
+    <div class="wrap orbit-row">
+      <img src="img/orbit-badge.webp" alt="Orbit the cocker spaniel, Good Boy badge" loading="lazy">
+      <div>
+        <div class="kicker">Named for Orbit</div>
+        <h2>Always by your side</h2>
+        <p>Orbit was a chocolate-and-white cocker spaniel and a very good boy. He was always by my side, and this app carries his name.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="space download">
+    <div class="wrap">
+      <img class="round" src="img/favicon.svg" alt="" style="width:72px;margin:0 auto 18px">
+      <h2 style="color:#fff">Get Orbit GPS</h2>
+      <p class="intro" style="color:#cdd7f5">Orbit GPS is on Google Play now for Android phones and Android Auto, in Canada and the US. An iPhone version is coming to the Apple App Store in 2027.</p>
+      <a class="play" href="https://play.google.com/store/apps/details?id=com.robotdash.orbitgps" target="_blank" rel="noopener"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play"></a><br>
+      <div class="soon" style="margin-top:10px">Coming to the Apple App Store in 2027</div>
+      <p class="small">Free, with no ads, no account and no tracking, just like it says above.</p>
+      <p class="kofi">Questions or ideas? Join the conversation on the <a href="/forum/">Orbit GPS forum</a>.</p>
+      <p class="kofi">Orbit GPS is made by one person and will stay free. If it's useful to you, you can <a href="https://ko-fi.com/dashorbit">buy me a coffee on Ko-fi</a>.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap visitors">
+    <div class="counter">
+      <script src="https://orbitcount.com/orbit/orbit.js" data-site="orbitgps" data-layout="odometer" async></script>
+    </div>
+    <iframe src="https://orbitcount.com/globe/orbitgps?embed=1&bg=none" title="Visitor globe" loading="lazy" style="width:100%;max-width:560px;aspect-ratio:1/1;border:0;border-radius:12px;background:transparent;color-scheme:normal"></iframe>
+  </div>
+  <div class="wrap">
+    <div class="row"><img class="round" src="img/favicon.svg" alt=""><span><a href="privacy.html">Privacy</a> · <a href="/forum/">Forum</a> · <a href="https://ko-fi.com/dashorbit">Ko-fi</a> · Made by robotdash studios, British Columbia</span></div>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Addresses: BC Address Geocoder, Province of British Columbia (Open Government Licence – BC). Terrain: Mapzen Terrain Tiles / AWS Open Data. Map tiles: Protomaps. Map display: MapLibre. Routing: Valhalla. Voice: Kokoro.</p>
+  </div>
+</footer>
+
+<script>
+  // Hold the orbit animation still for people who turn off motion in their phone settings
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.logo-orbit svg').forEach(function (s) { s.pauseAnimations && s.pauseAnimations(); });
+  }
+</script>
+
+<script>
+/* ---- Orbit (in his space helmet) circles the logo; Dash and Orbit walk along the orange line ---- */
+(function(){
+  /* draw Dash standing on the ground at (0,0), facing right; robot adds helmet + antenna */
+  function dog(x,now,moving,robot){
+    const hop=moving?Math.abs(Math.sin(now/70))*2.5:0, y=-hop, leg=moving?Math.sin(now/70)*3:0;
+    x.fillStyle="#16161c";
+    x.fillRect(-8+leg,y-6,2.6,6); x.fillRect(-4-leg,y-6,2.6,6);
+    x.fillRect(5+leg,y-6,2.6,6);  x.fillRect(8-leg,y-6,2.6,6);
+    const w=Math.sin(now/(moving?90:60))*.6;
+    x.beginPath(); x.moveTo(-10,y-10); x.lineTo(-15,y-14+w*5); x.lineWidth=2.4; x.strokeStyle="#16161c"; x.stroke();
+    x.beginPath(); x.ellipse(0,y-9,11,5.5,0,0,Math.PI*2); x.fill();
+    const hx=11,hy=y-15;
+    x.beginPath(); x.arc(hx,hy,5,0,Math.PI*2); x.fill();
+    x.beginPath(); x.ellipse(hx+4.5,hy+1.5,3.2,2.3,0,0,Math.PI*2); x.fill();
+    x.fillStyle="#3a2a2a"; x.beginPath(); x.arc(hx+7.3,hy+1,1,0,Math.PI*2); x.fill();
+    x.fillStyle="#0c0c10"; x.beginPath(); x.ellipse(hx-2.2,hy+3.5,2.6,5.5,.25+(moving?Math.sin(now/70)*.25:0),0,Math.PI*2); x.fill();
+    x.fillStyle=robot?"#2ee6ff":"#fff"; x.fillRect(hx+1.5,hy-2,1.4,1.4);
+    /* red collar + gold tag, like the logo */
+    x.fillStyle="#e0453a"; x.fillRect(hx-5,hy+3.2,5,2.2);
+    x.fillStyle="#ffd34d"; x.beginPath(); x.arc(hx-2.4,hy+6.6,1.3,0,Math.PI*2); x.fill();
+    if(robot){
+      x.strokeStyle="#16161c"; x.lineWidth=1.2; x.beginPath(); x.moveTo(hx,hy-5); x.lineTo(hx-1,hy-11); x.stroke();
+      x.fillStyle="#e0453a"; x.beginPath(); x.arc(hx-1,hy-11.5,1.6,0,Math.PI*2); x.fill();
+      x.strokeStyle="rgba(46,230,255,.9)"; x.lineWidth=1.1; x.beginPath(); x.arc(hx+2,hy,9.5,0,Math.PI*2); x.stroke();
+      x.fillStyle="rgba(46,230,255,.12)"; x.fill();
+      x.strokeStyle="rgba(255,255,255,.8)"; x.lineWidth=1; x.beginPath(); x.arc(hx+2,hy,7,-2.4,-1.7); x.stroke();
+    }
+  }
+
+  /* Orbit: white with chocolate patches, brown head with a white blaze, speckled legs */
+  function orbitDog(x,now,moving,space){
+    const ph=now/66+1.3;
+    const hop=moving?Math.abs(Math.sin(ph))*2.5:0, y=-hop, leg=moving?Math.sin(ph)*3:0;
+    const W="#f6f1ea", B="#5b3a2b", L="rgba(13,37,64,.45)";
+    x.lineWidth=.8; x.strokeStyle=L;
+    const legs=[[-8+leg],[-4-leg],[5+leg],[8-leg]];
+    for(const [lx] of legs){ x.fillStyle="#e6dccf"; x.fillRect(lx,y-6,2.6,6);
+      x.fillStyle="#8a6352"; x.fillRect(lx+.5,y-4.2,.9,.9); x.fillRect(lx+1.4,y-2.2,.9,.9); x.fillRect(lx,y-.9,2.6,.9); }
+    const w=Math.sin(now/(moving?90:60)+1)*.6;
+    x.beginPath(); x.moveTo(-10,y-10); x.lineTo(-15,y-14+w*5); x.lineCap="round"; x.lineWidth=3.4; x.strokeStyle=L; x.stroke();
+    x.lineWidth=2.4; x.strokeStyle=W; x.stroke(); x.lineCap="butt";
+    /* body: white with uneven brown patches */
+    x.fillStyle=W; x.beginPath(); x.ellipse(0,y-9,11,5.5,0,0,Math.PI*2); x.fill(); x.lineWidth=.8; x.strokeStyle=L; x.stroke();
+    x.save(); x.beginPath(); x.ellipse(0,y-9,11,5.5,0,0,Math.PI*2); x.clip();
+    x.fillStyle=B;
+    x.beginPath(); x.ellipse(4,y-12,4.4,3.3,.45,0,Math.PI*2); x.fill();      /* big patch behind the shoulders, reaching down one side */
+    x.beginPath(); x.ellipse(-6.5,y-9.5,3.6,3.4,-.3,0,Math.PI*2); x.fill();   /* round patch on the hip */
+    x.beginPath(); x.ellipse(-1,y-13.6,1.7,1.2,0,0,Math.PI*2); x.fill();      /* small spot on the back */
+    x.beginPath(); x.ellipse(1.5,y-5.6,1.6,1.1,.2,0,Math.PI*2); x.fill();     /* little spot low on the belly side */
+    x.restore();
+    const hx=11,hy=y-15;
+    /* white chest under the head */
+    x.fillStyle=W; x.beginPath(); x.ellipse(hx-2,hy+5,4,3.4,0,0,Math.PI*2); x.fill();
+    /* head brown, white blaze, white muzzle */
+    x.fillStyle=B; x.beginPath(); x.arc(hx,hy,5,0,Math.PI*2); x.fill();
+    x.fillStyle=W; x.beginPath(); x.moveTo(hx-.4,hy-5); x.lineTo(hx+1.8,hy-5); x.lineTo(hx+3.2,hy); x.lineTo(hx+1.2,hy+.4); x.closePath(); x.fill();
+    x.beginPath(); x.ellipse(hx+4.5,hy+1.5,3.3,2.4,0,0,Math.PI*2); x.fill(); x.lineWidth=.6; x.strokeStyle=L; x.stroke();
+    x.fillStyle="#7a4a42"; x.beginPath(); x.arc(hx+7.4,hy+1,1.1,0,Math.PI*2); x.fill();
+    /* big curly brown ear */
+    x.fillStyle="#4a2e22"; x.beginPath(); x.ellipse(hx-2.4,hy+3.6,3,6,.25+(moving?Math.sin(ph)*.25:0),0,Math.PI*2); x.fill();
+    x.fillStyle="#1a1210"; x.beginPath(); x.arc(hx+2.2,hy-1.2,.9,0,Math.PI*2); x.fill();
+    if(space){                                     /* little glass space helmet */
+      x.strokeStyle="rgba(46,230,255,.95)"; x.lineWidth=1.2; x.beginPath(); x.arc(hx+2,hy,9.5,0,Math.PI*2); x.stroke();
+      x.fillStyle="rgba(46,230,255,.14)"; x.fill();
+      x.strokeStyle="rgba(255,255,255,.9)"; x.lineWidth=1; x.beginPath(); x.arc(hx+2,hy,7,-2.4,-1.7); x.stroke();
+      x.fillStyle="#0d2540"; x.fillRect(hx-6,hy+6.6,8,1.6);   /* helmet collar */
+    }
+  }
+  function heart(x,px,py,a){
+    const r=3.2; x.globalAlpha=a; x.fillStyle="#ff4f6d"; x.beginPath();
+    x.arc(px-r*.5,py,r*.55,Math.PI,0); x.arc(px+r*.5,py,r*.55,Math.PI,0); x.lineTo(px,py+r*1.1); x.closePath(); x.fill(); x.globalAlpha=1;
+  }
+  function fit(c){
+    const r=c.getBoundingClientRect(), d=Math.min(2,window.devicePixelRatio||1);
+    if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){ c.width=Math.round(r.width*d); c.height=Math.round(r.height*d); }
+    const x=c.getContext("2d"); x.setTransform(d,0,0,d,0,0); return [x,r.width,r.height];
+  }
+
+
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+
+  /* Orbit on the outer ring of the logo scene (the SVG is 400 x 400 units, ring radius 196) */
+  const oc=document.getElementById("orbit-dog");
+  const PERIOD=40000;
+  function drawOrbit(now){
+    const [x,W,H]=fit(oc); x.clearRect(0,0,W,H);
+    /* the canvas is larger than the orbit scene (190% vs 140% of the logo box) so Orbit is never cut off */
+    const box=W/1.9, u=box*1.4/400, cx=W/2, cy=H/2, R=196*u;
+    const a=(now/PERIOD)*Math.PI*2;                 /* clockwise, starting on the right */
+    const px=cx+R*Math.cos(a), py=cy+R*Math.sin(a);
+    const vx=-Math.sin(a), vy=Math.cos(a);
+    const dir=vx>=0?1:-1;                            /* faces the way he's going */
+    const tilt=Math.max(-.45,Math.min(.45,Math.atan2(vy,Math.abs(vx))*.45));
+    const sc=Math.max(1.2,1.9*u);
+    x.save(); x.translate(px,py); x.rotate(tilt*dir); x.translate(0,12*sc); x.scale(sc*dir,sc);
+    orbitDog(x,now,true,true); x.restore();
+  }
+
+  /* Dash and Orbit on the line: each one shows up on its own, at random times, from either side */
+  const run=document.getElementById("run");
+  const S=1.5, SPEED=0.17;
+  const pups=[
+    {draw:(x,now,m)=>dog(x,now,m,false), next:performance.now()+rnd(600,2500),  run:null},
+    {draw:(x,now,m)=>orbitDog(x,now,m),  next:performance.now()+rnd(4000,9000), run:null}
+  ];
+  function startRun(p,now,W){
+    const dir=Math.random()<.5?1:-1, from=dir>0?-40:W+40, to=dir>0?W+40:-40;
+    const r=Math.random();
+    const back=r<.35;                              /* sometimes turns around and goes back the way it came */
+    const stops=!back&&r<.75;                      /* sometimes stops for a heart */
+    const stopX=(back||stops)?rnd(W*.2,W*.8):null;
+    p.run={dir,from,to:back?from:to,stopX,back,t0:now,pause:stops?rnd(1400,2600):back?rnd(300,1300):0,speed:SPEED*rnd(.85,1.2)};
+  }
+  function pos(r,now){
+    const el=now-r.t0;
+    if(r.stopX===null){ const dist=Math.abs(r.to-r.from), d=el*r.speed; return d>=dist?null:{x:r.from+r.dir*d,moving:true,h:null,dir:r.dir}; }
+    const d1=Math.abs(r.stopX-r.from), t1=d1/r.speed;
+    if(el<t1) return {x:r.from+r.dir*el*r.speed,moving:true,h:null,dir:r.dir};
+    if(el<t1+r.pause){                            /* stopped: a heart, or a look around before turning back */
+      const turned=r.back&&(el-t1)>r.pause*.5;
+      return {x:r.stopX,moving:false,h:r.back?null:(el-t1)/r.pause,dir:turned?-r.dir:r.dir};
+    }
+    const dir2=r.back?-r.dir:r.dir, d2=(el-t1-r.pause)*r.speed;
+    return d2>=Math.abs(r.to-r.stopX)?null:{x:r.stopX+dir2*d2,moving:true,h:null,dir:dir2};
+  }
+  function drawRun(now){
+    const [x,W,H]=fit(run); x.clearRect(0,0,W,H);
+    const gy=H-1;
+    for(const p of pups){
+      if(!p.run){ if(now>=p.next) startRun(p,now,W); else continue; }
+      const q=pos(p.run,now);
+      if(!q){ p.run=null; p.next=now+rnd(4000,13000); continue; }
+      x.save(); x.translate(q.x,gy); x.scale(S*q.dir,S); p.draw(x,now,q.moving); x.restore();
+      if(q.h!==null){ const k=Math.min(1,q.h/.6); heart(x,q.x+19*S*q.dir,gy-28*S-k*14,1-Math.max(0,(k-.7)/.3)); }
+    }
+  }
+
+  /* Run on animation frames, with a timer as a backup for browsers that pause them */
+  let last=0;
+  function tick(){
+    const now=performance.now();
+    if(now-last<15) return; last=now;
+    try{ if(oc) drawOrbit(now); }catch(e){}
+    try{ if(run) drawRun(now); }catch(e){}
+  }
+  function loop(){ tick(); requestAnimationFrame(loop); }
+  if(window.requestAnimationFrame) requestAnimationFrame(loop);
+  setInterval(tick,33);
+})();
+</script>
+
+</body>
+</html>

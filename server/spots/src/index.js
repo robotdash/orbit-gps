@@ -59,7 +59,16 @@ export function clean(b) {
   return [{ type, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, note, flags: [...new Set(flags)].join(",") }, null];
 }
 
-async function report(req, env) {
+/** Phone alert through ntfy.sh (free app). The topic name is a Worker secret, NTFY_TOPIC; no alert if unset. */
+function notify(env, ctx, title, message) {
+  if (!env.NTFY_TOPIC || !ctx) return;
+  ctx.waitUntil(fetch("https://ntfy.sh/" + env.NTFY_TOPIC, {
+    method: "POST", body: message,
+    headers: { Title: title, Click: "https://spots.orbitgps.ca/admin", Tags: "round_pushpin" },
+  }).catch(() => {}));
+}
+
+async function report(req, env, ctx) {
   const [s, err] = clean(await req.json().catch(() => null));
   if (err) return json({ error: err }, 400);
   if (!(await allow(env, req, "report", MAX_REPORTS_PER_DAY))) return json({ error: "too many reports today" }, 429);
@@ -70,10 +79,11 @@ async function report(req, env) {
   const r = await env.DB.prepare(
     "INSERT INTO spots(created,updated,status,type,lat,lon,note,flags) VALUES(?,?,?,?,?,?,?,?) RETURNING id")
     .bind(t, t, robot ? "rejected" : "pending", s.type, s.lat, s.lon, s.note, s.flags).first();
+  if (!robot) notify(env, ctx, "New Orbit spot to review", (TYPES[s.type].label || s.type) + (s.note ? ": " + s.note.slice(0, 80) : "") + " (#" + r.id + ")");
   return json({ ok: true, id: r.id, status: "pending" });
 }
 
-async function vote(req, env) {
+async function vote(req, env, ctx) {
   const b = await req.json().catch(() => null);
   const id = Number(b && b.id);
   if (!Number.isInteger(id) || id <= 0) return json({ error: "bad id" }, 400);
@@ -85,6 +95,7 @@ async function vote(req, env) {
     : abuse ? "UPDATE spots SET down=down+1, abuse=abuse+1, updated=? WHERE id=? AND status='approved'"
     : "UPDATE spots SET down=down+1, updated=? WHERE id=? AND status='approved'";
   const r = b.good ? await env.DB.prepare(sql).bind(t, t, id).run() : await env.DB.prepare(sql).bind(t, id).run();
+  if (abuse && r.meta.changes > 0) notify(env, ctx, "Orbit spot reported", "Spot #" + id + " was reported as inappropriate");
   return json({ ok: true, counted: r.meta.changes > 0 });
 }
 
@@ -200,12 +211,12 @@ load();
 </script></body></html>`;
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
     try {
-      if (req.method === "POST" && p === "/report") return report(req, env);
-      if (req.method === "POST" && p === "/vote") return vote(req, env);
+      if (req.method === "POST" && p === "/report") return report(req, env, ctx);
+      if (req.method === "POST" && p === "/vote") return vote(req, env, ctx);
       if (req.method === "GET" && p === "/spots.json") return spots(env);
       if (p === "/admin" || p.startsWith("/admin/")) {
         if (!authed(req, env)) return askLogin();

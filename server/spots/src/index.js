@@ -138,12 +138,13 @@ async function adminApi(req, env, id) {
   return json({ ok: true });
 }
 
-async function adminList(env) {
+async function adminList(env, view) {
   // Rejected reports are never shown; they're deleted after 30 days (privacy policy).
   await env.DB.prepare("DELETE FROM spots WHERE status='rejected' AND updated < ?")
     .bind(new Date(Date.now() - 30 * 86400e3).toISOString()).run();
-  const { results } = await env.DB.prepare(
-    "SELECT * FROM spots WHERE status='pending' OR (status='approved' AND ((down >= 2 AND down > up) OR abuse > 0)) ORDER BY id").all();
+  const { results } = await env.DB.prepare(view === "live"
+    ? "SELECT * FROM spots WHERE status='approved' ORDER BY id DESC"
+    : "SELECT * FROM spots WHERE status='pending' OR (status='approved' AND ((down >= 2 AND down > up) OR abuse > 0)) ORDER BY id").all();
   const counts = await env.DB.prepare("SELECT status, COUNT(*) n FROM spots GROUP BY status").all();
   return json({ todo: results, counts: counts.results, types: TYPES, flags: FLAGS, flagLabels: FLAG_LABELS });
 }
@@ -168,27 +169,33 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
  .approve{background:var(--ok)} .reject{background:var(--no)} .empty{color:var(--sub);padding:24px 16px;grid-column:1/-1}
  .hint{color:var(--sub);font-size:13px;margin-right:auto;align-self:center}
  .flagged{border:2px solid #ff9100}
+ nav{margin-top:10px;display:flex;gap:8px} .tab{background:#1b2a4a;min-width:0;padding:8px 18px;font-size:15px} .tab.on{background:var(--accent);color:#0c1430}
  .leaflet-control-layers label{color:#222;margin:2px 0;display:block;font-size:14px}
 </style></head><body>
-<header>Orbit spots review<small id="counts"></small></header><div id="list"></div>
+<header>Orbit spots review<small id="counts"></small><nav><button id="tabReview" class="tab on">To review</button><button id="tabLive" class="tab">Approved spots</button></nav></header><div id="list"></div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let view="review";
+document.getElementById("tabReview").onclick=()=>{view="review";tabs();load()};
+document.getElementById("tabLive").onclick=()=>{view="live";tabs();load()};
+function tabs(){document.getElementById("tabReview").classList.toggle("on",view==="review");document.getElementById("tabLive").classList.toggle("on",view==="live")}
 async function load(){
-  const r=await fetch("/admin/api/list"); const d=await r.json();
+  const live=view==="live";
+  const r=await fetch("/admin/api/list"+(live?"?view=live":"")); const d=await r.json();
   document.getElementById("counts").textContent=d.counts.map(c=>c.status+" "+c.n).join(" · ");
   const list=document.getElementById("list"); list.innerHTML="";
-  if(!d.todo.length){list.innerHTML='<div class="empty">Nothing to review. 🎉</div>';return}
+  if(!d.todo.length){list.innerHTML='<div class="empty">'+(live?"No approved spots yet.":"Nothing to review. 🎉")+'</div>';return}
   for(const s of d.todo){
-    const flagged=s.status==="approved";
+    const flagged=!live&&s.status==="approved";
     const el=document.createElement("div"); el.className="card"+(flagged?" flagged":"");
     const opts=Object.entries(d.types).map(([k,v])=>'<option value="'+k+'"'+(k===s.type?" selected":"")+'>'+v.emoji+" "+esc(v.label)+'</option>').join("");
     const fl=d.flags.map(f=>'<label><input type="checkbox" value="'+f+'"'+((","+s.flags+",").includes(","+f+",")?" checked":"")+'> '+esc(d.flagLabels[f]||f)+'</label>').join("");
     el.innerHTML='<div class="map"></div><div class="body"><div class="t">'+(d.types[s.type]||{}).emoji+" "+esc((d.types[s.type]||{}).label||s.type)+'</div>'+
       '<div class="sub">#'+s.id+" · "+s.created.slice(0,16).replace("T"," ")+" UTC · "+s.lat.toFixed(5)+", "+s.lon.toFixed(5)+
-      (flagged?' · <b style="color:#ff9100">reported gone: 👍 '+s.up+" 👎 "+s.down+"</b>":"")+(s.abuse>0?' · <b style="color:#e63946">🚩 reported inappropriate ×'+s.abuse+"</b>":"")+
+      (flagged?' · <b style="color:#ff9100">reported gone: 👍 '+s.up+" 👎 "+s.down+"</b>":live?" · 👍 "+s.up+" 👎 "+s.down:"")+(s.abuse>0?' · <b style="color:#e63946">🚩 reported inappropriate ×'+s.abuse+"</b>":"")+
       ' · <a style="color:var(--accent)" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+s.lat+","+s.lon+'">street view</a></div>'+
       '<select class="type">'+opts+'</select><textarea class="note" rows="2" maxlength="300">'+esc(s.note)+'</textarea><div>'+fl+'</div>'+
-      '<div class="row"><span class="hint">Drag the pin to fix the spot</span><button class="approve">'+(flagged?"Keep":"Approve")+'</button><button class="reject">'+(flagged?"Remove":"Reject")+'</button></div></div>';
+      '<div class="row"><span class="hint">Drag the pin to fix the spot</span><button class="approve">'+(live?"Save changes":flagged?"Keep":"Approve")+'</button><button class="reject">'+(live||flagged?"Remove":"Reject")+'</button></div></div>';
     list.appendChild(el);
     const m=L.map(el.querySelector(".map"),{attributionControl:false}).setView([s.lat,s.lon],16);
     const street=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(m);
@@ -204,7 +211,7 @@ async function load(){
       if(r.ok) load(); else {el.querySelectorAll("button").forEach(b=>b.disabled=false); alert((await r.json()).error||"failed");}
     };
     el.querySelector(".approve").onclick=()=>act("approve");
-    el.querySelector(".reject").onclick=()=>act("reject");
+    el.querySelector(".reject").onclick=()=>{ if(!live||confirm("Remove spot #"+s.id+" from everyone's map?")) act("reject"); };
   }
 }
 load();
@@ -221,7 +228,7 @@ export default {
       if (p === "/admin" || p.startsWith("/admin/")) {
         if (!authed(req, env)) return askLogin();
         if (p === "/admin") return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
-        if (p === "/admin/api/list") return adminList(env);
+        if (p === "/admin/api/list") return adminList(env, url.searchParams.get("view"));
         const m = p.match(/^\/admin\/api\/spot\/(\d+)$/);
         if (m && req.method === "POST") return adminApi(req, env, Number(m[1]));
       }

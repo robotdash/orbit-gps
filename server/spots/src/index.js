@@ -144,9 +144,11 @@ async function adminList(env, view) {
     .bind(new Date(Date.now() - 30 * 86400e3).toISOString()).run();
   const { results } = await env.DB.prepare(view === "live"
     ? "SELECT * FROM spots WHERE status='approved' ORDER BY id DESC"
+    : view === "rejected" ? "SELECT * FROM spots WHERE status='rejected' AND NOT (abs(lat-37.422)<0.01 AND abs(lon+122.084)<0.01) ORDER BY id DESC"
     : "SELECT * FROM spots WHERE status='pending' OR (status='approved' AND ((down >= 2 AND down > up) OR abuse > 0)) ORDER BY id").all();
-  const counts = await env.DB.prepare("SELECT status, COUNT(*) n FROM spots GROUP BY status").all();
-  return json({ todo: results, counts: counts.results, types: TYPES, flags: FLAGS, flagLabels: FLAG_LABELS });
+  const counts = await env.DB.prepare("SELECT status, COUNT(*) n FROM spots WHERE NOT (status='rejected' AND (abs(lat-37.422)<0.01 AND abs(lon+122.084)<0.01)) GROUP BY status").all();
+  const robots = await env.DB.prepare("SELECT COUNT(*) n FROM spots WHERE status='rejected' AND (abs(lat-37.422)<0.01 AND abs(lon+122.084)<0.01)").first();
+  return json({ todo: results, counts: counts.results, robots: robots.n, types: TYPES, flags: FLAGS, flagLabels: FLAG_LABELS });
 }
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -172,19 +174,20 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
  nav{margin-top:10px;display:flex;gap:8px} .tab{background:#1b2a4a;min-width:0;padding:8px 18px;font-size:15px} .tab.on{background:var(--accent);color:#0c1430}
  .leaflet-control-layers label{color:#222;margin:2px 0;display:block;font-size:14px}
 </style></head><body>
-<header>Orbit spots review<small id="counts"></small><nav><button id="tabReview" class="tab on">To review</button><button id="tabLive" class="tab">Approved spots</button></nav></header><div id="list"></div>
+<header>Orbit spots review<small id="counts"></small><nav><button id="tabReview" class="tab on">To review</button><button id="tabLive" class="tab">Approved spots</button><button id="tabRej" class="tab">Rejected</button></nav></header><div id="list"></div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let view="review";
 document.getElementById("tabReview").onclick=()=>{view="review";tabs();load()};
 document.getElementById("tabLive").onclick=()=>{view="live";tabs();load()};
-function tabs(){document.getElementById("tabReview").classList.toggle("on",view==="review");document.getElementById("tabLive").classList.toggle("on",view==="live")}
+document.getElementById("tabRej").onclick=()=>{view="rejected";tabs();load()};
+function tabs(){document.getElementById("tabReview").classList.toggle("on",view==="review");document.getElementById("tabLive").classList.toggle("on",view==="live");document.getElementById("tabRej").classList.toggle("on",view==="rejected")}
 async function load(){
-  const live=view==="live";
-  const r=await fetch("/admin/api/list"+(live?"?view=live":"")); const d=await r.json();
-  document.getElementById("counts").textContent=d.counts.map(c=>c.status+" "+c.n).join(" · ");
+  const live=view==="live", rej=view==="rejected";
+  const r=await fetch("/admin/api/list"+(view==="review"?"":"?view="+view)); const d=await r.json();
+  document.getElementById("counts").textContent=d.counts.map(c=>c.status+" "+c.n).join(" · ")+(d.robots?" · Google test phones "+d.robots+" (auto-rejected)":"");
   const list=document.getElementById("list"); list.innerHTML="";
-  if(!d.todo.length){list.innerHTML='<div class="empty">'+(live?"No approved spots yet.":"Nothing to review. 🎉")+'</div>';return}
+  if(!d.todo.length){list.innerHTML='<div class="empty">'+(live?"No approved spots yet.":rej?"Nothing rejected in the last 30 days.":"Nothing to review. 🎉")+'</div>';return}
   for(const s of d.todo){
     const flagged=!live&&s.status==="approved";
     const el=document.createElement("div"); el.className="card"+(flagged?" flagged":"");
@@ -195,7 +198,7 @@ async function load(){
       (flagged?' · <b style="color:#ff9100">reported gone: 👍 '+s.up+" 👎 "+s.down+"</b>":live?" · 👍 "+s.up+" 👎 "+s.down:"")+(s.abuse>0?' · <b style="color:#e63946">🚩 reported inappropriate ×'+s.abuse+"</b>":"")+
       ' · <a style="color:var(--accent)" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+s.lat+","+s.lon+'">street view</a></div>'+
       '<select class="type">'+opts+'</select><textarea class="note" rows="2" maxlength="300">'+esc(s.note)+'</textarea><div>'+fl+'</div>'+
-      '<div class="row"><span class="hint">Drag the pin to fix the spot</span><button class="approve">'+(live?"Save changes":flagged?"Keep":"Approve")+'</button><button class="reject">'+(live||flagged?"Remove":"Reject")+'</button></div></div>';
+      '<div class="row"><span class="hint">'+(rej?"Deleted for good 30 days after rejecting":"Drag the pin to fix the spot")+'</span><button class="approve">'+(live?"Save changes":flagged?"Keep":"Approve")+'</button><button class="reject"'+(rej?' style="display:none"':'')+'>'+(live||flagged?"Remove":"Reject")+'</button></div></div>';
     list.appendChild(el);
     const m=L.map(el.querySelector(".map"),{attributionControl:false}).setView([s.lat,s.lon],16);
     const street=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(m);

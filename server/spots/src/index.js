@@ -144,15 +144,20 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 <style>
  :root{--bg:#0c1430;--card:#1b2a4a;--text:#fff;--sub:#b8c4d6;--ok:#2e7d32;--no:#7a1f27;--accent:#2fd0ff}
  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
- header{padding:16px;font-size:20px;font-weight:700} header small{color:var(--sub);font-weight:400;font-size:14px;margin-left:8px}
- .card{background:var(--card);border-radius:16px;margin:0 12px 16px;overflow:hidden}
- .map{height:220px} .body{padding:12px 14px}
+ header{padding:16px 20px;font-size:20px;font-weight:700} header small{color:var(--sub);font-weight:400;font-size:14px;margin-left:8px}
+ #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:18px;padding:0 18px 24px;align-items:start}
+ @media(max-width:600px){#list{grid-template-columns:1fr;padding:0 10px 20px}}
+ .card{background:var(--card);border-radius:16px;overflow:hidden}
+ .map{height:360px} .body{padding:12px 16px 16px}
  .t{font-size:19px;font-weight:700} .sub{color:var(--sub);font-size:14px;margin:4px 0 8px}
  textarea,select{width:100%;box-sizing:border-box;background:#0c1430;color:#fff;border:1px solid #3a4a6a;border-radius:10px;padding:8px;font:inherit}
  label{display:inline-block;margin:6px 12px 0 0;color:var(--sub)}
- .row{display:flex;gap:10px;margin-top:12px} button{flex:1;border:0;border-radius:12px;padding:14px;font:700 17px system-ui;color:#fff;cursor:pointer}
- .approve{background:var(--ok)} .reject{background:var(--no)} .empty{color:var(--sub);padding:24px 16px}
+ .row{display:flex;gap:10px;margin-top:14px;justify-content:flex-end} button{border:0;border-radius:10px;padding:10px 26px;font:700 16px system-ui;color:#fff;cursor:pointer;min-width:120px}
+ button:hover{filter:brightness(1.2)} button:disabled{opacity:.5;cursor:default}
+ .approve{background:var(--ok)} .reject{background:var(--no)} .empty{color:var(--sub);padding:24px 16px;grid-column:1/-1}
+ .hint{color:var(--sub);font-size:13px;margin-right:auto;align-self:center}
  .flagged{border:2px solid #ff9100}
+ .leaflet-control-layers label{color:#222;margin:2px 0;display:block;font-size:14px}
 </style></head><body>
 <header>Orbit spots review<small id="counts"></small></header><div id="list"></div>
 <script>
@@ -172,17 +177,20 @@ async function load(){
       (flagged?' · <b style="color:#ff9100">reported gone: 👍 '+s.up+" 👎 "+s.down+"</b>":"")+(s.abuse>0?' · <b style="color:#e63946">🚩 reported inappropriate ×'+s.abuse+"</b>":"")+
       ' · <a style="color:var(--accent)" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+s.lat+","+s.lon+'">street view</a></div>'+
       '<select class="type">'+opts+'</select><textarea class="note" rows="2" maxlength="300">'+esc(s.note)+'</textarea><div>'+fl+'</div>'+
-      '<div class="row"><button class="approve">'+(flagged?"Keep":"Approve")+'</button><button class="reject">'+(flagged?"Remove":"Reject")+'</button></div></div>';
+      '<div class="row"><span class="hint">Drag the pin to fix the spot</span><button class="approve">'+(flagged?"Keep":"Approve")+'</button><button class="reject">'+(flagged?"Remove":"Reject")+'</button></div></div>';
     list.appendChild(el);
     const m=L.map(el.querySelector(".map"),{attributionControl:false}).setView([s.lat,s.lon],16);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(m);
+    const street=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(m);
+    const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19});
+    L.control.layers({"Map":street,"Satellite":sat},null,{collapsed:false}).addTo(m);
     const mk=L.marker([s.lat,s.lon],{draggable:true}).addTo(m);
     const act=async a=>{
       const p=mk.getLatLng();
       const edit={type:el.querySelector(".type").value,note:el.querySelector(".note").value,lat:p.lat,lon:p.lng,
         flags:[...el.querySelectorAll("input:checked")].map(i=>i.value)};
       const r=await fetch("/admin/api/spot/"+s.id,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:a,edit})});
-      if(r.ok) load(); else alert((await r.json()).error||"failed");
+      el.querySelectorAll("button").forEach(b=>b.disabled=true);
+      if(r.ok) load(); else {el.querySelectorAll("button").forEach(b=>b.disabled=false); alert((await r.json()).error||"failed");}
     };
     el.querySelector(".approve").onclick=()=>act("approve");
     el.querySelector(".reject").onclick=()=>act("reject");
